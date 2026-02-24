@@ -53,6 +53,12 @@ import Home from './pages/Home';
 import Challenges from './pages/Challenges';
 import SkillTree from './pages/SkillTree';
 import Shop from './pages/Shop';
+import ProductDetail from './pages/ProductDetail';
+import Wallet from './pages/Wallet';
+import Coupons from './pages/Coupons';
+import Profile from './pages/Profile';
+import Premium from './pages/Premium';
+import Admin from './pages/Admin';
 import __Layout from './Layout.jsx';
 
 
@@ -63,6 +69,12 @@ export const PAGES = {
     "Challenges": Challenges,
     "SkillTree": SkillTree,
     "Shop": Shop,
+    "ProductDetail": ProductDetail,
+    "Wallet": Wallet,
+    "Coupons": Coupons,
+    "Profile": Profile,
+    "Premium": Premium,
+    "Admin": Admin,
 }
 
 export const pagesConfig = {
