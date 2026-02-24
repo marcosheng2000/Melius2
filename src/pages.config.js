@@ -49,12 +49,20 @@
  */
 import Landing from './pages/Landing';
 import Onboarding from './pages/Onboarding';
+import Home from './pages/Home';
+import Challenges from './pages/Challenges';
+import SkillTree from './pages/SkillTree';
+import Shop from './pages/Shop';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
     "Landing": Landing,
     "Onboarding": Onboarding,
+    "Home": Home,
+    "Challenges": Challenges,
+    "SkillTree": SkillTree,
+    "Shop": Shop,
 }
 
 export const pagesConfig = {
