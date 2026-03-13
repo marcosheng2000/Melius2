@@ -4,49 +4,91 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 238.7 83.5% 66.7%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 238.7 83.5% 66.7%;
-    --radius: 0.75rem;
+    --background: 248 247 255;
+    --foreground: 26 26 46;
+
+    --card: 255 255 255;
+    --card-foreground: 26 26 46;
+
+    --popover: 255 255 255;
+    --popover-foreground: 26 26 46;
+
+    --primary: 91 79 207;
+    --primary-foreground: 255 255 255;
+
+    --secondary: 240 239 255;
+    --secondary-foreground: 91 79 207;
+
+    --muted: 245 244 252;
+    --muted-foreground: 107 114 128;
+
+    --accent: 0 200 150;
+    --accent-foreground: 255 255 255;
+
+    --destructive: 239 68 68;
+    --destructive-foreground: 255 255 255;
+
+    --border: 229 228 242;
+    --input: 229 228 242;
+    --ring: 91 79 207;
+
+    --radius: 1rem;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border outline-ring/50;
   }
+
   body {
-    @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: rgb(248 247 255);
+    color: rgb(26 26 46);
+    font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
-.safe-area-bottom {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+/* Safe area for notch phones */
+.safe-pb {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar { width: 4px; }
+/* Scrollbar minimal */
+::-webkit-scrollbar { width: 3px; height: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 99px; }
 
-/* Smooth page transitions */
-.page-enter { opacity: 0; transform: translateY(8px); }
-.page-enter-active { opacity: 1; transform: translateY(0); transition: all 0.2s ease-out; }
+/* Hide scrollbar but keep scroll */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Difficulty color utilities */
+.diff-easy { --diff-color: #10b981; --diff-bg: #ecfdf5; --diff-border: #a7f3d0; }
+.diff-medium { --diff-color: #f59e0b; --diff-bg: #fffbeb; --diff-border: #fcd34d; }
+.diff-hard { --diff-color: #ef4444; --diff-bg: #fef2f2; --diff-border: #fca5a5; }
+
+/* Timer ring animation */
+@keyframes ring-fill {
+  from { stroke-dashoffset: 283; }
+}
+
+/* Pulse glow for timer */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(91, 79, 207, 0.3); }
+  50% { box-shadow: 0 0 0 12px rgba(91, 79, 207, 0); }
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Card hover */
+.card-hover {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px -4px rgba(91, 79, 207, 0.12);
+}

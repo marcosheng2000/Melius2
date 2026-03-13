@@ -1,26 +1,26 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
-import { Home, Target, Network, ShoppingBag, User, Shield, LogOut, Menu, X, Flame, Coins } from "lucide-react";
+import {
+  Home, Target, TrendingUp, ShoppingBag, User, Flame, Coins, Shield
+} from "lucide-react";
 
 const navItems = [
-  { name: "Home", icon: Home, page: "Home" },
+  { name: "Home", icon: Home, page: "Home", filledIcon: Home },
   { name: "Challenges", icon: Target, page: "Challenges" },
-  { name: "Skills", icon: Network, page: "SkillTree" },
+  { name: "Fortschritt", icon: TrendingUp, page: "SkillTree" },
   { name: "Shop", icon: ShoppingBag, page: "Shop" },
   { name: "Profil", icon: User, page: "Profile" },
 ];
 
 export default function Layout({ children, currentPageName }) {
-  const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [showMenu, setShowMenu] = useState(false);
-  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
     loadUser();
-  }, []);
+  }, [currentPageName]);
 
   const loadUser = async () => {
     try {
@@ -28,88 +28,98 @@ export default function Layout({ children, currentPageName }) {
       setUser(u);
       const profiles = await base44.entities.UserProfile.filter({ created_by: u.email });
       if (profiles.length > 0) setProfile(profiles[0]);
-    } catch (e) {
-      // not logged in
-    }
+    } catch {}
   };
 
   const publicPages = ["Landing"];
-  if (publicPages.includes(currentPageName)) {
-    return <>{children}</>;
-  }
+  if (publicPages.includes(currentPageName)) return <>{children}</>;
 
   const hideNav = ["Onboarding"].includes(currentPageName);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <style>{`
-        :root {
-          --brand: #6366f1;
-          --brand-light: #818cf8;
-          --brand-dark: #4f46e5;
-          --accent: #f59e0b;
-          --success: #10b981;
-          --surface: #ffffff;
-          --bg: #f8fafc;
-        }
-      `}</style>
-
-      {/* Top bar */}
+    <div className="min-h-screen flex flex-col" style={{ background: "rgb(248 247 255)" }}>
+      {/* Top Bar */}
       {!hideNav && (
-        <header className="bg-white border-b border-slate-100 px-4 py-3 flex items-center justify-between sticky top-0 z-50">
-          <Link to={createPageUrl("Home")} className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-indigo-500 rounded-lg flex items-center justify-center">
-              <Flame className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-bold text-lg text-slate-800 hidden sm:block">ChallengeUp</span>
-          </Link>
+        <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-100/80">
+          <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+            {/* Logo */}
+            <Link to={createPageUrl("Home")} className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-sm">
+                <Flame className="w-4 h-4 text-white" strokeWidth={2.5} />
+              </div>
+              <span className="font-bold text-[15px] tracking-tight text-slate-800">ChallengeUp</span>
+            </Link>
 
-          <div className="flex items-center gap-3">
-            {profile && (
-              <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100">
-                <Coins className="w-4 h-4 text-amber-500" />
-                <span className="text-sm font-semibold text-amber-700">{profile.coin_balance || 0}</span>
-              </div>
-            )}
-            {profile && (
-              <div className="flex items-center gap-2 bg-orange-50 px-3 py-1.5 rounded-full border border-orange-100">
-                <Flame className="w-4 h-4 text-orange-500" />
-                <span className="text-sm font-semibold text-orange-700">{profile.current_streak || 0}</span>
-              </div>
-            )}
-            {user?.role === "admin" && (
-              <Link to={createPageUrl("Admin")} className="p-2 text-slate-400 hover:text-indigo-500 transition-colors">
-                <Shield className="w-5 h-5" />
-              </Link>
-            )}
+            {/* Right side stats */}
+            <div className="flex items-center gap-2">
+              {profile && (
+                <>
+                  <div className="flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100">
+                    <Coins className="w-3.5 h-3.5 text-amber-500" />
+                    <span className="text-xs font-semibold text-amber-700 tabular-nums">{(profile.coin_balance || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 bg-orange-50 px-2.5 py-1 rounded-full border border-orange-100">
+                    <Flame className="w-3.5 h-3.5 text-orange-500" />
+                    <span className="text-xs font-semibold text-orange-700 tabular-nums">{profile.current_streak || 0}</span>
+                  </div>
+                </>
+              )}
+              {user?.role === "admin" && (
+                <Link
+                  to={createPageUrl("Admin")}
+                  className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                >
+                  <Shield className="w-3.5 h-3.5 text-slate-500" />
+                </Link>
+              )}
+            </div>
           </div>
         </header>
       )}
 
-      {/* Main content */}
-      <main className={`flex-1 ${!hideNav ? 'pb-20' : ''}`}>
+      {/* Page content */}
+      <main className={`flex-1 ${!hideNav ? "pb-24" : ""}`}>
         {children}
       </main>
 
-      {/* Bottom nav */}
+      {/* Bottom Nav */}
       {!hideNav && (
-        <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 z-50 safe-area-bottom">
-          <div className="flex items-center justify-around max-w-lg mx-auto">
-            {navItems.map((item) => {
-              const isActive = currentPageName === item.page;
-              return (
-                <Link
-                  key={item.page}
-                  to={createPageUrl(item.page)}
-                  className={`flex flex-col items-center py-2 px-3 min-w-[64px] transition-colors ${
-                    isActive ? "text-indigo-500" : "text-slate-400 hover:text-slate-600"
-                  }`}
-                >
-                  <item.icon className={`w-5 h-5 ${isActive ? "stroke-[2.5]" : ""}`} />
-                  <span className="text-[10px] mt-1 font-medium">{item.name}</span>
-                </Link>
-              );
-            })}
+        <nav className="fixed bottom-0 left-0 right-0 z-50">
+          <div
+            className="bg-white/90 backdrop-blur-xl border-t border-slate-100/80"
+            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+          >
+            <div className="flex items-stretch justify-around max-w-lg mx-auto px-2 h-16">
+              {navItems.map((item) => {
+                const isActive = currentPageName === item.page;
+                return (
+                  <Link
+                    key={item.page}
+                    to={createPageUrl(item.page)}
+                    className="flex flex-col items-center justify-center gap-1 flex-1 relative"
+                  >
+                    {isActive && (
+                      <span className="absolute top-2 w-6 h-0.5 rounded-full bg-violet-500" />
+                    )}
+                    <item.icon
+                      className={`w-5 h-5 transition-colors ${
+                        isActive
+                          ? "text-violet-600"
+                          : "text-slate-400"
+                      }`}
+                      strokeWidth={isActive ? 2.5 : 1.75}
+                    />
+                    <span
+                      className={`text-[10px] font-medium transition-colors ${
+                        isActive ? "text-violet-600" : "text-slate-400"
+                      }`}
+                    >
+                      {item.name}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </nav>
       )}
