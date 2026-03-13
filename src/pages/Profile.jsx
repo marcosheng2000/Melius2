@@ -2,10 +2,11 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { User, Settings, Coins, Ticket, Package, Crown, LogOut, ChevronRight, Shield, Edit2 } from "lucide-react";
 import { motion } from "framer-motion";
+import {
+  Coins, Ticket, Crown, LogOut, ChevronRight,
+  Flame, Star, Trophy, Package, Dumbbell, BookOpen, Brain, Briefcase, Users
+} from "lucide-react";
 
 export default function Profile() {
   const [user, setUser] = useState(null);
@@ -21,7 +22,7 @@ export default function Profile() {
     setUser(u);
     const [profiles, ords, inv] = await Promise.all([
       base44.entities.UserProfile.filter({ created_by: u.email }),
-      base44.entities.Order.filter({ user_email: u.email }, "-created_date", 10),
+      base44.entities.Order.filter({ user_email: u.email }, "-created_date", 5),
       base44.entities.Inventory.filter({ user_email: u.email }),
     ]);
     if (profiles.length > 0) setProfile(profiles[0]);
@@ -32,59 +33,106 @@ export default function Profile() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="flex items-center justify-center min-h-[70vh]">
+        <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
+  const stats = [
+    { icon: Coins, value: (profile?.coin_balance || 0).toLocaleString(), label: "Coins", color: "text-amber-500", bg: "bg-amber-50" },
+    { icon: Flame, value: profile?.current_streak || 0, label: "Streak", color: "text-orange-500", bg: "bg-orange-50" },
+    { icon: Star, value: profile?.level || 1, label: "Level", color: "text-violet-500", bg: "bg-violet-50" },
+    { icon: Trophy, value: profile?.best_streak || 0, label: "Rekord", color: "text-emerald-500", bg: "bg-emerald-50" },
+  ];
+
   const menuItems = [
-    { icon: Coins, label: "Wallet", desc: "Coins & Transaktionen", page: "Wallet" },
-    { icon: Ticket, label: "Gutscheine", desc: "Deine Coupons", page: "Coupons" },
-    { icon: Crown, label: "Premium", desc: profile?.is_premium ? "Aktiv" : "Upgraden", page: "Premium" },
+    { icon: Coins, label: "Wallet", desc: "Coins & Verlauf", page: "Wallet", color: "bg-amber-50 text-amber-500" },
+    { icon: Ticket, label: "Gutscheine", desc: "Deine Coupons", page: "Coupons", color: "bg-violet-50 text-violet-500" },
+    { icon: Crown, label: "Premium", desc: profile?.is_premium ? "Aktiv ✓" : "Upgraden", page: "Premium", color: "bg-orange-50 text-orange-500" },
   ];
 
   return (
-    <div className="max-w-lg mx-auto p-4 space-y-6">
-      {/* Profile Card */}
+    <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
+      {/* Header */}
+      <div>
+        <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest">Dein Konto</p>
+        <h1 className="text-2xl font-bold text-slate-800 mt-1">Profil</h1>
+      </div>
+
+      {/* Avatar + name */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-2xl border border-slate-100 p-6"
+        className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5"
       >
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-50 flex items-center justify-center">
-            <User className="w-8 h-8 text-indigo-400" />
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-400 to-indigo-500 flex items-center justify-center shadow-sm">
+            <span className="text-2xl font-bold text-white">
+              {(profile?.display_name || user?.full_name || "?")[0].toUpperCase()}
+            </span>
           </div>
           <div>
-            <h2 className="text-xl font-bold text-slate-800">{profile?.display_name || user?.full_name}</h2>
+            <h2 className="text-lg font-bold text-slate-800">{profile?.display_name || user?.full_name}</h2>
             <p className="text-sm text-slate-400">{user?.email}</p>
-            <div className="flex items-center gap-2 mt-1">
-              {profile?.is_premium && (
-                <Badge className="bg-amber-50 text-amber-700 border-amber-200">
-                  <Crown className="w-3 h-3 mr-1" /> Premium
-                </Badge>
-              )}
-              <Badge variant="secondary">Level {profile?.level || 1}</Badge>
-            </div>
+            {profile?.is_premium && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold bg-amber-50 text-amber-600 px-2 py-0.5 rounded-full mt-1">
+                <Crown className="w-3 h-3" /> Premium
+              </span>
+            )}
           </div>
         </div>
       </motion.div>
 
-      {/* Menu Items */}
+      {/* Stats */}
+      <div className="grid grid-cols-4 gap-2">
+        {stats.map((s, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            className={`${s.bg} rounded-2xl p-3 text-center`}
+          >
+            <s.icon className={`w-4 h-4 mx-auto ${s.color}`} />
+            <p className="text-base font-bold text-slate-800 mt-1 tabular-nums">{s.value}</p>
+            <p className="text-[9px] text-slate-400 font-medium">{s.label}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Goals */}
+      {profile?.goals?.length > 0 && (
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Meine Ziele</p>
+          <div className="flex flex-wrap gap-2">
+            {profile.goals.map(g => {
+              const icons = { fitness: Dumbbell, lernen: BookOpen, achtsamkeit: Brain, produktivitaet: Briefcase, soziales: Users };
+              const Icon = icons[g] || Star;
+              return (
+                <span key={g} className="flex items-center gap-1.5 text-xs font-semibold bg-violet-50 text-violet-600 px-3 py-1.5 rounded-full">
+                  <Icon className="w-3.5 h-3.5" /> {g.charAt(0).toUpperCase() + g.slice(1)}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Menu */}
       <div className="space-y-2">
         {menuItems.map((item, i) => (
           <Link
             key={i}
             to={createPageUrl(item.page)}
-            className="flex items-center gap-4 bg-white rounded-xl border border-slate-100 p-4 hover:border-slate-200 transition-all"
+            className="flex items-center gap-4 bg-white rounded-2xl border border-slate-100 shadow-sm p-4 card-hover"
           >
-            <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center">
-              <item.icon className="w-5 h-5 text-slate-500" />
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.color}`}>
+              <item.icon className="w-5 h-5" />
             </div>
             <div className="flex-1">
-              <p className="font-medium text-slate-700">{item.label}</p>
-              <p className="text-xs text-slate-400">{item.desc}</p>
+              <p className="font-semibold text-slate-800 text-sm">{item.label}</p>
+              <p className="text-xs text-slate-400 mt-0.5">{item.desc}</p>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-300" />
           </Link>
@@ -93,13 +141,13 @@ export default function Profile() {
 
       {/* Inventory */}
       {inventory.length > 0 && (
-        <div>
-          <h3 className="font-semibold text-slate-800 mb-3">Dein Inventar</h3>
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Inventar</p>
           <div className="grid grid-cols-3 gap-2">
             {inventory.map(inv => (
-              <div key={inv.id} className="bg-white rounded-xl border border-slate-100 p-3 text-center">
-                <p className="text-sm font-medium text-slate-700 truncate">{inv.item_name}</p>
-                <p className="text-xs text-slate-400">x{inv.quantity}</p>
+              <div key={inv.id} className="bg-violet-50 rounded-xl p-3 text-center">
+                <p className="text-xs font-semibold text-slate-700 leading-tight">{inv.item_name}</p>
+                <p className="text-xs text-violet-500 font-bold mt-1">×{inv.quantity}</p>
               </div>
             ))}
           </div>
@@ -108,40 +156,39 @@ export default function Profile() {
 
       {/* Orders */}
       {orders.length > 0 && (
-        <div>
-          <h3 className="font-semibold text-slate-800 mb-3">Bestellungen</h3>
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Bestellungen</p>
           <div className="space-y-2">
             {orders.map(order => (
-              <div key={order.id} className="bg-white rounded-xl border border-slate-100 p-3 flex items-center justify-between">
+              <div key={order.id} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
                 <div>
-                  <p className="text-sm font-medium text-slate-700">
-                    {order.items?.[0]?.title || "Bestellung"}
-                  </p>
+                  <p className="text-sm font-medium text-slate-700">{order.items?.[0]?.title || "Bestellung"}</p>
                   <p className="text-xs text-slate-400">{order.total_amount?.toFixed(2)} €</p>
                 </div>
-                <Badge variant="secondary" className={
-                  order.status === "delivered" ? "bg-emerald-50 text-emerald-700" :
-                  order.status === "shipped" ? "bg-blue-50 text-blue-700" :
-                  "bg-slate-50 text-slate-700"
-                }>
+                <span className={`text-[10px] font-semibold px-2.5 py-1 rounded-full ${
+                  order.status === "delivered" ? "bg-emerald-50 text-emerald-600"
+                  : order.status === "shipped" ? "bg-blue-50 text-blue-600"
+                  : "bg-slate-100 text-slate-500"
+                }`}>
                   {order.status}
-                </Badge>
+                </span>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Settings & Logout */}
-      <div className="space-y-2 pt-4">
-        <p className="text-xs text-slate-400 text-center">Datenschutz · Nutzungsbedingungen · Daten-Export</p>
-        <Button
-          variant="outline"
-          className="w-full rounded-xl text-red-500 hover:text-red-600 hover:bg-red-50"
+      {/* Footer */}
+      <div className="space-y-3 pt-2">
+        <p className="text-[10px] text-slate-300 text-center leading-relaxed">
+          Datenschutz · Nutzungsbedingungen · Impressum
+        </p>
+        <button
           onClick={() => base44.auth.logout()}
+          className="w-full py-3.5 rounded-2xl text-sm font-semibold text-red-400 hover:text-red-500 hover:bg-red-50 border border-transparent hover:border-red-100 transition-all flex items-center justify-center gap-2"
         >
-          <LogOut className="w-4 h-4 mr-2" /> Abmelden
-        </Button>
+          <LogOut className="w-4 h-4" /> Abmelden
+        </button>
       </div>
     </div>
   );
