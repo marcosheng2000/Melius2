@@ -76,20 +76,36 @@ export default function Home() {
 
   const generateChallenges = async (u, prof, minutes) => {
     const templates = await base44.entities.ChallengeTemplate.filter({ active: true });
-    if (!templates.length) return [];
 
+    // Build AI-personalized challenges if profile has personal_text and ai_analysis
+    const hasAiData = prof.personal_text && prof.ai_analysis?.challenge_typen?.length > 0;
+
+    if (hasAiData && templates.length < 6) {
+      // Pure AI generation
+      return await generateAiChallenges(u, prof);
+    }
+
+    if (hasAiData && templates.length >= 6) {
+      // Hybrid: mix templates with AI-generated ones
+      return await generateHybridChallenges(u, prof, templates);
+    }
+
+    // Fallback: template-only generation
+    return await generateFromTemplates(u, prof, templates);
+  };
+
+  const generateFromTemplates = async (u, prof, templates) => {
+    if (!templates.length) return [];
     const goals = prof.goals || [];
     const relevant = templates.filter(t => goals.includes(t.category));
     const pool = relevant.length >= 6 ? relevant : templates;
 
-    // Group by difficulty
     const byDiff = { leicht: [], mittel: [], schwer: [] };
     pool.forEach(t => {
       if (byDiff[t.difficulty]) byDiff[t.difficulty].push(t);
       else byDiff.mittel.push(t);
     });
 
-    // Pick 3 per difficulty (or fewer if not available), shuffle
     const pick = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
     const selected = [
       ...pick(byDiff.leicht, 3),
@@ -102,13 +118,155 @@ export default function Home() {
     for (const t of selected) {
       const mult = diffMult[t.difficulty] || 1;
       const c = await base44.entities.DailyChallenge.create({
-        user_email: u.email,
-        date: today,
-        template_id: t.id,
-        title: t.title,
-        description: t.description,
-        category: t.category,
-        estimated_minutes: t.estimated_minutes,
+        user_email: u.email, date: today,
+        template_id: t.id, title: t.title, description: t.description,
+        category: t.category, estimated_minutes: t.estimated_minutes,
+        difficulty: t.difficulty,
+        coin_reward: Math.round((t.base_coin_reward || 10) * mult),
+        xp_reward: Math.round((t.base_xp_reward || 15) * mult),
+        status: "pending",
+      });
+      created.push(c);
+    }
+    return created;
+  };
+
+  const generateAiChallenges = async (u, prof) => {
+    const analysis = prof.ai_analysis;
+    const goals = prof.goals || [];
+    const result = await base44.integrations.Core.InvokeLLM({
+      prompt: `Du bist ein Persönlichkeits-Coach und erstellst tägliche Mini-Challenges auf Deutsch.
+
+Nutzerprofil:
+- Gewählte Bereiche: ${goals.join(", ")}
+- Persönlicher Text: "${prof.personal_text}"
+- Erkannte Ziele: ${analysis?.nutzerziele?.join(", ") || ""}
+- Erkannte Probleme: ${analysis?.probleme?.join(", ") || ""}
+- Präferierte Schwierigkeit: ${prof.difficulty || "mittel"}
+
+Erstelle genau 9 Challenges: 3 leichte (leicht), 3 mittlere (mittel), 3 schwere (schwer).
+Jede Challenge soll konkret, alltagsnah und direkt auf die Ziele des Nutzers zugeschnitten sein.
+Leichte Challenges: 2-5 Minuten. Mittlere: 5-15 Minuten. Schwere: 15-30 Minuten.`,
+      response_json_schema: {
+        type: "object",
+        properties: {
+          challenges: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                description: { type: "string" },
+                category: { type: "string" },
+                difficulty: { type: "string", enum: ["leicht", "mittel", "schwer"] },
+                estimated_minutes: { type: "number" },
+                coin_reward: { type: "number" },
+                xp_reward: { type: "number" }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const diffMult = { leicht: 1, mittel: 1.5, schwer: 2.2 };
+    const created = [];
+    for (const ch of (result?.challenges || [])) {
+      const mult = diffMult[ch.difficulty] || 1;
+      const c = await base44.entities.DailyChallenge.create({
+        user_email: u.email, date: today,
+        template_id: "ai_generated",
+        title: ch.title, description: ch.description,
+        category: ch.category || goals[0] || "produktivitaet",
+        estimated_minutes: ch.estimated_minutes || 10,
+        difficulty: ch.difficulty,
+        coin_reward: Math.round((ch.coin_reward || 10) * mult),
+        xp_reward: Math.round((ch.xp_reward || 15) * mult),
+        status: "pending",
+      });
+      created.push(c);
+    }
+    return created;
+  };
+
+  const generateHybridChallenges = async (u, prof, templates) => {
+    // Use 2 AI-generated + 1 template per difficulty bucket
+    const analysis = prof.ai_analysis;
+    const goals = prof.goals || [];
+
+    const result = await base44.integrations.Core.InvokeLLM({
+      prompt: `Du bist ein Persönlichkeits-Coach. Erstelle 6 personalisierte Mini-Challenges auf Deutsch.
+
+Nutzerprofil:
+- Bereiche: ${goals.join(", ")}
+- Ziele: ${analysis?.nutzerziele?.join(", ") || ""}
+- Probleme: ${analysis?.probleme?.join(", ") || ""}
+- Persönlicher Text: "${prof.personal_text?.slice(0, 300)}"
+- Schwierigkeit: ${prof.difficulty || "mittel"}
+
+Erstelle genau 2 leichte, 2 mittlere, 2 schwere Challenges. Konkret und alltagsnah.`,
+      response_json_schema: {
+        type: "object",
+        properties: {
+          challenges: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                title: { type: "string" },
+                description: { type: "string" },
+                category: { type: "string" },
+                difficulty: { type: "string", enum: ["leicht", "mittel", "schwer"] },
+                estimated_minutes: { type: "number" },
+                coin_reward: { type: "number" },
+                xp_reward: { type: "number" }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const aiChallenges = result?.challenges || [];
+
+    // Fill remaining with templates
+    const relevant = templates.filter(t => goals.includes(t.category));
+    const pool = relevant.length >= 3 ? relevant : templates;
+    const byDiff = { leicht: [], mittel: [], schwer: [] };
+    pool.forEach(t => { if (byDiff[t.difficulty]) byDiff[t.difficulty].push(t); });
+
+    const pick = (arr, n) => [...arr].sort(() => Math.random() - 0.5).slice(0, n);
+    const templateSelected = [
+      ...pick(byDiff.leicht, 1),
+      ...pick(byDiff.mittel, 1),
+      ...pick(byDiff.schwer, 1),
+    ];
+
+    const diffMult = { leicht: 1, mittel: 1.5, schwer: 2.2 };
+    const created = [];
+
+    for (const ch of aiChallenges) {
+      const mult = diffMult[ch.difficulty] || 1;
+      const c = await base44.entities.DailyChallenge.create({
+        user_email: u.email, date: today,
+        template_id: "ai_generated",
+        title: ch.title, description: ch.description,
+        category: ch.category || goals[0] || "produktivitaet",
+        estimated_minutes: ch.estimated_minutes || 10,
+        difficulty: ch.difficulty,
+        coin_reward: Math.round((ch.coin_reward || 10) * mult),
+        xp_reward: Math.round((ch.xp_reward || 15) * mult),
+        status: "pending",
+      });
+      created.push(c);
+    }
+
+    for (const t of templateSelected) {
+      const mult = diffMult[t.difficulty] || 1;
+      const c = await base44.entities.DailyChallenge.create({
+        user_email: u.email, date: today,
+        template_id: t.id, title: t.title, description: t.description,
+        category: t.category, estimated_minutes: t.estimated_minutes,
         difficulty: t.difficulty,
         coin_reward: Math.round((t.base_coin_reward || 10) * mult),
         xp_reward: Math.round((t.base_xp_reward || 15) * mult),
