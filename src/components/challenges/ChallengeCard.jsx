@@ -94,7 +94,7 @@ export default function ChallengeCard({ challenge, onStart, index = 0 }) {
           </div>
         </div>
 
-        {!isCompleted && (
+        {!isCompleted && !isInProgress && (
           <button
             onClick={() => onStart?.(challenge)}
             className={`mt-3 w-full py-2.5 rounded-xl text-sm font-semibold transition-all
@@ -103,6 +103,18 @@ export default function ChallengeCard({ challenge, onStart, index = 0 }) {
           >
             <Play className="w-3.5 h-3.5 fill-white" />
             Challenge starten
+          </button>
+        )}
+
+        {isInProgress && (
+          <button
+            onClick={() => onStart?.(challenge)}
+            className={`mt-3 w-full py-2.5 rounded-xl text-sm font-semibold transition-all
+              bg-gradient-to-r ${cat.gradient} text-white shadow-sm hover:shadow-md hover:opacity-90 active:scale-95
+              flex items-center justify-center gap-2 animate-pulse`}
+          >
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            Weiter machen
           </button>
         )}
 
