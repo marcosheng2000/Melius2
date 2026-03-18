@@ -1,13 +1,31 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Clock, Coins, Play, Check, Dumbbell, BookOpen, Brain, Briefcase, Users, Zap } from "lucide-react";
+import { Clock, Coins, Play, Check, Dumbbell, BookOpen, Brain, Briefcase, Users, Zap, Loader2 } from "lucide-react";
+
+// Fallback-Icon für unbekannte Kategorien
+const DefaultIcon = Briefcase;
 
 const categoryConfig = {
-  fitness: { icon: Dumbbell, gradient: "from-rose-400 to-pink-500", bg: "bg-rose-50", text: "text-rose-500", border: "border-rose-100" },
-  lernen: { icon: BookOpen, gradient: "from-blue-400 to-indigo-500", bg: "bg-blue-50", text: "text-blue-500", border: "border-blue-100" },
-  achtsamkeit: { icon: Brain, gradient: "from-teal-400 to-emerald-500", bg: "bg-teal-50", text: "text-teal-500", border: "border-teal-100" },
-  produktivitaet: { icon: Briefcase, gradient: "from-amber-400 to-orange-500", bg: "bg-amber-50", text: "text-amber-500", border: "border-amber-100" },
-  soziales: { icon: Users, gradient: "from-violet-400 to-purple-500", bg: "bg-violet-50", text: "text-violet-500", border: "border-violet-100" },
+  fitness:            { icon: Dumbbell,  gradient: "from-rose-400 to-pink-500",    bg: "bg-rose-50",   text: "text-rose-500",   border: "border-rose-100" },
+  gesundheit:         { icon: Users,     gradient: "from-red-400 to-rose-500",      bg: "bg-red-50",    text: "text-red-500",    border: "border-red-100" },
+  ernaehrung:         { icon: Briefcase, gradient: "from-green-400 to-emerald-500", bg: "bg-green-50",  text: "text-green-500",  border: "border-green-100" },
+  schlaf:             { icon: Brain,     gradient: "from-indigo-400 to-blue-500",   bg: "bg-indigo-50", text: "text-indigo-500", border: "border-indigo-100" },
+  lernen:             { icon: BookOpen,  gradient: "from-blue-400 to-indigo-500",   bg: "bg-blue-50",   text: "text-blue-500",   border: "border-blue-100" },
+  schule:             { icon: BookOpen,  gradient: "from-sky-400 to-cyan-500",      bg: "bg-sky-50",    text: "text-sky-500",    border: "border-sky-100" },
+  produktivitaet:     { icon: Briefcase, gradient: "from-amber-400 to-orange-500",  bg: "bg-amber-50",  text: "text-amber-500",  border: "border-amber-100" },
+  fokus:              { icon: Briefcase, gradient: "from-orange-400 to-red-500",    bg: "bg-orange-50", text: "text-orange-500", border: "border-orange-100" },
+  zeitmanagement:     { icon: Clock,     gradient: "from-teal-400 to-cyan-500",     bg: "bg-teal-50",   text: "text-teal-500",   border: "border-teal-100" },
+  lesen:              { icon: BookOpen,  gradient: "from-violet-400 to-purple-500", bg: "bg-violet-50", text: "text-violet-500", border: "border-violet-100" },
+  kreativitaet:       { icon: Brain,     gradient: "from-pink-400 to-fuchsia-500",  bg: "bg-pink-50",   text: "text-pink-500",   border: "border-pink-100" },
+  achtsamkeit:        { icon: Brain,     gradient: "from-teal-400 to-emerald-500",  bg: "bg-teal-50",   text: "text-teal-500",   border: "border-teal-100" },
+  meditation:         { icon: Brain,     gradient: "from-purple-400 to-violet-500", bg: "bg-purple-50", text: "text-purple-500", border: "border-purple-100" },
+  soziales:           { icon: Users,     gradient: "from-violet-400 to-purple-500", bg: "bg-violet-50", text: "text-violet-500", border: "border-violet-100" },
+  selbstbewusstsein:  { icon: Users,     gradient: "from-emerald-400 to-teal-500",  bg: "bg-emerald-50",text: "text-emerald-500",border: "border-emerald-100" },
+  disziplin:          { icon: Dumbbell,  gradient: "from-slate-400 to-gray-500",    bg: "bg-slate-50",  text: "text-slate-500",  border: "border-slate-100" },
+  ordnung:            { icon: Briefcase, gradient: "from-cyan-400 to-blue-500",     bg: "bg-cyan-50",   text: "text-cyan-500",   border: "border-cyan-100" },
+  finanzen:           { icon: Coins,     gradient: "from-lime-400 to-green-500",    bg: "bg-lime-50",   text: "text-lime-600",   border: "border-lime-100" },
+  hobbys:             { icon: Brain,     gradient: "from-fuchsia-400 to-pink-500",  bg: "bg-fuchsia-50",text: "text-fuchsia-500",border: "border-fuchsia-100" },
+  persoenliche_ziele: { icon: Briefcase, gradient: "from-indigo-400 to-violet-500", bg: "bg-indigo-50", text: "text-indigo-500", border: "border-indigo-100" },
 };
 
 const difficultyConfig = {
