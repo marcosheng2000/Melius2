@@ -35,10 +35,11 @@ const difficultyConfig = {
 };
 
 export default function ChallengeCard({ challenge, onStart, index = 0 }) {
-  const cat = categoryConfig[challenge.category] || categoryConfig.fitness;
+  const cat = categoryConfig[challenge.category] || { icon: DefaultIcon, gradient: "from-slate-400 to-slate-500", bg: "bg-slate-50", text: "text-slate-500", border: "border-slate-100" };
   const diff = difficultyConfig[challenge.difficulty] || difficultyConfig.leicht;
   const Icon = cat.icon;
   const isCompleted = challenge.status === "completed";
+  const isInProgress = challenge.status === "in_progress";
 
   return (
     <motion.div
