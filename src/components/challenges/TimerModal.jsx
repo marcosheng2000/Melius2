@@ -194,17 +194,27 @@ export default function TimerModal({ challenge, streak = 0, onComplete, onClose 
 
   return (
     <AnimatePresence>
+      {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex flex-col relative overflow-hidden"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style={{ background: "rgba(0,0,0,0.65)", backdropFilter: "blur(8px)" }}
+      >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.92, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.92, y: 20 }}
+        transition={{ type: "spring", duration: 0.4 }}
+        className="relative w-full max-w-sm rounded-3xl overflow-hidden flex flex-col"
         style={{
           background: finished
             ? "linear-gradient(135deg, #10b981 0%, #059669 100%)"
             : overHalf
             ? "linear-gradient(135deg, #1e1b4b 0%, #4c1d95 60%, #1e1b4b 100%)"
             : "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%)",
+          minHeight: "480px",
         }}
       >
         {/* Quit flow overlay */}
