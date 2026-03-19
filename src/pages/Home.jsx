@@ -216,11 +216,11 @@ export default function Home() {
 
         {/* Begrüßung */}
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-          <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest">
-            {moment().format("dddd, D. MMMM")}
+          <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">
+            ⚔ {moment().format("dddd, D. MMMM")}
           </p>
-          <h1 className="text-xl font-bold text-foreground mt-1 leading-snug">
-            {profile?.display_name ? `Hallo, ${profile.display_name} 👋` : "Guten Tag 👋"}
+          <h1 className="text-xl font-black text-foreground mt-1 leading-snug">
+            {profile?.display_name ? `Willkommen zurück, ${profile.display_name}!` : "Willkommen, Held! ⚔"}
           </h1>
           <p className="text-sm text-slate-500 mt-1">{greeting}</p>
         </motion.div>
@@ -230,7 +230,7 @@ export default function Home() {
           initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
           className="flex gap-2 overflow-x-auto no-scrollbar"
         >
-          <StatPill icon={Coins} value={(profile?.coin_balance || 0).toLocaleString()} label="Coins" color="amber" />
+            <StatPill icon={Coins} value={(profile?.coin_balance || 0).toLocaleString()} label="Gold" color="amber" />
           <StatPill icon={Flame} value={profile?.current_streak || 0} label="Streak" color="orange" />
           <StatPill icon={Star} value={`Lv. ${profile?.level || 1}`} label="Level" color="violet" />
           <StatPill icon={Trophy} value={profile?.best_streak || 0} label="Rekord" color="emerald" />
@@ -261,7 +261,7 @@ export default function Home() {
 
         {/* Challenges Header */}
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-foreground">Heutige Challenges</h2>
+          <h2 className="text-base font-black text-foreground">⚔ Tägliche Quests</h2>
           <button
             onClick={handleReroll}
             disabled={rerolling || rerollsLeft <= 0}
