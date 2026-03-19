@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Send, User, Flame, Star, Trophy, ArrowLeft, Search,
-  UserPlus, UserCheck, Clock, Zap, Coins, Users, X
+  Send, Flame, Star, Trophy, ArrowLeft, Search,
+  UserPlus, UserCheck, Clock, Zap, X, Users
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { UserProfileRepo } from "@/services/db";
 import auth from "@/services/auth";
 import moment from "moment";
+import ComparisonCharts from "@/components/community/ComparisonCharts";
 import "moment/locale/de";
 
 moment.locale("de");
@@ -34,23 +35,6 @@ function Avatar({ name = "?", size = "md" }) {
   );
 }
 
-function XPBar({ xp, level }) {
-  const xpForLevel = level * 200;
-  const currentXP = xp % xpForLevel;
-  const pct = Math.min(100, Math.round((currentXP / xpForLevel) * 100));
-  return (
-    <div className="space-y-1">
-      <div className="flex justify-between text-[10px] text-muted-foreground">
-        <span>Level {level}</span>
-        <span>{currentXP}/{xpForLevel} XP</span>
-      </div>
-      <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-        <div className="h-full bg-gradient-to-r from-violet-500 to-indigo-400 rounded-full transition-all" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
-
 export default function Community() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -67,6 +51,45 @@ export default function Community() {
 
   useEffect(() => { init(); }, []);
 
+  // Real-time subscription untuk messages
+  useEffect(() => {
+    if (!user?.email) return;
+    
+    const unsubscribeMessages = base44.entities.Message.subscribe((event) => {
+      if (event.type === "create") {
+        const msg = event.data;
+        if ((msg.sender_email === user.email && msg.recipient_email === chatWith?.created_by) ||
+            (msg.recipient_email === user.email && msg.sender_email === chatWith?.created_by)) {
+          setMessages(prev => [...prev, msg]);
+          setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+        }
+      }
+    });
+
+    return () => unsubscribeMessages();
+  }, [user, chatWith]);
+
+  // Real-time subscription untuk friendships
+  useEffect(() => {
+    if (!user?.email) return;
+    
+    const unsubscribeFriendships = base44.entities.Friendship.subscribe((event) => {
+      if (event.type === "create" || event.type === "update") {
+        setFriendships(prev => {
+          const existing = prev.find(f => f.id === event.data.id);
+          if (existing) {
+            return prev.map(f => f.id === event.data.id ? event.data : f);
+          }
+          return [...prev, event.data];
+        });
+      } else if (event.type === "delete") {
+        setFriendships(prev => prev.filter(f => f.id !== event.id));
+      }
+    });
+
+    return () => unsubscribeFriendships();
+  }, [user]);
+
   const init = async () => {
     const u = await auth.me();
     setUser(u);
@@ -82,7 +105,6 @@ export default function Community() {
     setLoading(false);
   };
 
-  // ── Friendship helpers ──────────────────────────────────────────────
   const friendshipWith = (email) =>
     friendships.find(f =>
       (f.requester_email === user?.email && f.recipient_email === email) ||
@@ -114,7 +136,6 @@ export default function Community() {
     setFriendships(prev => prev.filter(x => x.id !== f.id));
   };
 
-  // ── Computed lists ──────────────────────────────────────────────────
   const friends = useMemo(() =>
     allProfiles.filter(p => isFriend(p.created_by)),
   [allProfiles, friendships]);
@@ -127,18 +148,17 @@ export default function Community() {
     const existing = new Set(friendships.map(f =>
       f.requester_email === user?.email ? f.recipient_email : f.requester_email
     ));
-    return allProfiles.filter(p => !existing.has(p.created_by)).slice(0, 10);
+    return allProfiles.filter(p => !existing.has(p.created_by)).sort((a, b) => (b.total_xp || 0) - (a.total_xp || 0));
   }, [allProfiles, friendships, user]);
 
   const filteredDiscover = useMemo(() => {
-    if (!searchQuery.trim()) return suggested;
+    if (!searchQuery.trim()) return suggested.slice(0, 15);
     const q = searchQuery.toLowerCase();
     return allProfiles.filter(p =>
       (p.display_name || "").toLowerCase().includes(q) && !isFriend(p.created_by)
     );
   }, [searchQuery, allProfiles, suggested, friendships]);
 
-  // ── Chat ────────────────────────────────────────────────────────────
   const openChat = async (p) => {
     setChatWith(p);
     setView("chat");
@@ -154,16 +174,14 @@ export default function Community() {
 
   const sendMessage = async () => {
     if (!newMsg.trim() || !chatWith || !user) return;
-    const msg = await base44.entities.Message.create({
+    await base44.entities.Message.create({
       sender_email: user.email,
       sender_name: profile?.display_name || user.full_name,
       recipient_email: chatWith.created_by,
       content: newMsg.trim(),
       read: false,
     });
-    setMessages(prev => [...prev, msg]);
     setNewMsg("");
-    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
   };
 
   if (loading) {
@@ -174,14 +192,14 @@ export default function Community() {
     );
   }
 
-  // ── Profile View ────────────────────────────────────────────────────
+  // ── Profile + Compare View ────────────────────────────────────────────
   if (view === "profile" && viewedProfile) {
     const p = viewedProfile;
     const fs = friendshipWith(p.created_by);
     const isMe = p.created_by === user?.email;
     return (
       <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-4">
-        <button onClick={() => setView(view === "profile" ? "friends" : view)}
+        <button onClick={() => setView("friends")}
           className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-4 h-4" /> Zurück
         </button>
@@ -194,22 +212,37 @@ export default function Community() {
             <p className="text-xs text-muted-foreground mt-0.5">{(p.total_xp || 0).toLocaleString()} XP gesamt</p>
           </div>
 
-          <XPBar xp={p.total_xp || 0} level={p.level || 1} />
-
-          <div className="grid grid-cols-3 gap-3 pt-1">
-            {[
-              { Icon: Star, label: "Level", value: p.level || 1, color: "text-violet-400" },
-              { Icon: Flame, label: "Streak", value: p.current_streak || 0, color: "text-orange-400" },
-              { Icon: Trophy, label: "Rekord", value: p.best_streak || 0, color: "text-amber-400" },
-            ].map(({ Icon, label, value, color }) => (
-              <div key={label} className="bg-background rounded-2xl p-3 text-center">
-                <Icon className={`w-5 h-5 ${color} mx-auto mb-1`} />
-                <p className="text-base font-black text-foreground">{value}</p>
-                <p className="text-[10px] text-muted-foreground">{label}</p>
+          <div className="flex gap-2 justify-center">
+            {!fs && (
+              <button onClick={() => { sendFriendRequest(p.created_by); }}
+                className="flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-bold py-3 px-6 rounded-2xl text-sm transition-colors">
+                <UserPlus className="w-4 h-4" /> Freund hinzufügen
+              </button>
+            )}
+            {fs?.status === "pending" && fs.requester_email === user?.email && (
+              <div className="flex items-center justify-center gap-2 bg-white/10 text-muted-foreground font-bold py-3 px-6 rounded-2xl text-sm">
+                <Clock className="w-4 h-4" /> Anfrage gesendet
               </div>
-            ))}
+            )}
+            {fs?.status === "accepted" && (
+              <>
+                <button onClick={() => openChat(p)}
+                  className="flex-1 flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-bold py-3 rounded-2xl text-sm transition-colors">
+                  <Send className="w-4 h-4" /> Nachricht
+                </button>
+                <button onClick={() => removeFriend(p.created_by)}
+                  className="flex items-center justify-center gap-2 bg-white/8 hover:bg-red-900/30 text-muted-foreground hover:text-red-400 font-semibold px-4 py-3 rounded-2xl text-sm transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </div>
         </div>
+
+        {/* Comparison Charts */}
+        {isFriend(p.created_by) && (
+          <ComparisonCharts myProfile={profile} friendProfile={p} friendName={p.display_name} />
+        )}
 
         {/* Goals */}
         {p.goals?.length > 0 && (
@@ -222,40 +255,11 @@ export default function Community() {
             </div>
           </div>
         )}
-
-        {/* Actions */}
-        {!isMe && (
-          <div className="flex gap-2">
-            {!fs && (
-              <button onClick={() => { sendFriendRequest(p.created_by); }}
-                className="flex-1 flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-bold py-3 rounded-2xl text-sm transition-colors">
-                <UserPlus className="w-4 h-4" /> Freund hinzufügen
-              </button>
-            )}
-            {fs?.status === "pending" && fs.requester_email === user?.email && (
-              <div className="flex-1 flex items-center justify-center gap-2 bg-white/10 text-muted-foreground font-bold py-3 rounded-2xl text-sm">
-                <Clock className="w-4 h-4" /> Anfrage gesendet
-              </div>
-            )}
-            {fs?.status === "accepted" && (
-              <button onClick={() => removeFriend(p.created_by)}
-                className="flex items-center justify-center gap-2 bg-white/8 hover:bg-red-900/30 text-muted-foreground hover:text-red-400 font-semibold px-4 py-3 rounded-2xl text-sm transition-colors">
-                <X className="w-4 h-4" />
-              </button>
-            )}
-            {isFriend(p.created_by) && (
-              <button onClick={() => openChat(p)}
-                className="flex-1 flex items-center justify-center gap-2 bg-card border border-white/10 text-foreground font-bold py-3 rounded-2xl text-sm hover:border-violet-500/40 transition-colors">
-                <Send className="w-4 h-4" /> Nachricht
-              </button>
-            )}
-          </div>
-        )}
       </div>
     );
   }
 
-  // ── Chat View ───────────────────────────────────────────────────────
+  // ── Chat View ────────────────────────────────────────────────────────────
   if (view === "chat" && chatWith) {
     return (
       <div className="max-w-lg mx-auto flex flex-col h-[calc(100vh-8rem)]">
@@ -267,7 +271,7 @@ export default function Community() {
           <Avatar name={chatWith.display_name || "?"} size="sm" />
           <div>
             <p className="text-sm font-bold text-foreground">{chatWith.display_name || "Nutzer"}</p>
-            <p className="text-[10px] text-muted-foreground">Lv. {chatWith.level || 1} · {(chatWith.total_xp || 0).toLocaleString()} XP</p>
+            <p className="text-[10px] text-muted-foreground">Lv. {chatWith.level || 1}</p>
           </div>
         </div>
 
@@ -311,7 +315,7 @@ export default function Community() {
     );
   }
 
-  // ── Main View: Friends + Discover tabs ─────────────────────────────
+  // ── Main View: Friends + Discover tabs ─────────────────────────────────
   return (
     <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
       <div>
@@ -379,7 +383,31 @@ export default function Community() {
             <div className="space-y-2">
               <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">Deine Freunde · {friends.length}</p>
               {friends.map(p => (
-                <FriendCard key={p.id} p={p} onProfile={() => { setViewedProfile(p); setView("profile"); }} onChat={() => openChat(p)} />
+                <motion.div key={p.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+                  className="bg-card border border-white/10 rounded-2xl p-4 space-y-3 hover:border-violet-700/30 transition-all">
+                  <div className="flex items-center gap-3">
+                    <button onClick={() => { setViewedProfile(p); setView("profile"); }}>
+                      <Avatar name={p.display_name || "?"} />
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <button onClick={() => { setViewedProfile(p); setView("profile"); }} className="text-left w-full">
+                        <p className="text-sm font-bold text-foreground truncate">{p.display_name || "Unbekannt"}</p>
+                      </button>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="flex items-center gap-1 text-[10px] text-violet-400 font-semibold">
+                          <Star className="w-2.5 h-2.5" /> Lv. {p.level || 1}
+                        </span>
+                        <span className="flex items-center gap-1 text-[10px] text-orange-400 font-semibold">
+                          <Flame className="w-2.5 h-2.5" /> {p.current_streak || 0}
+                        </span>
+                      </div>
+                    </div>
+                    <button onClick={() => openChat(p)}
+                      className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center hover:bg-violet-500/30 transition-colors">
+                      <Send className="w-3.5 h-3.5 text-violet-400" />
+                    </button>
+                  </div>
+                </motion.div>
               ))}
             </div>
           )}
@@ -439,7 +467,6 @@ export default function Community() {
                         <span className="flex items-center gap-1 text-[10px] text-orange-400 font-semibold">
                           <Flame className="w-2.5 h-2.5" /> {p.current_streak || 0}
                         </span>
-                        <span className="text-[10px] text-muted-foreground">{(p.total_xp || 0).toLocaleString()} XP</span>
                       </div>
                     </div>
                     {!fs ? (
@@ -464,51 +491,5 @@ export default function Community() {
         </div>
       )}
     </div>
-  );
-}
-
-// ── Friend Card ─────────────────────────────────────────────────────────
-function FriendCard({ p, onProfile, onChat }) {
-  const xpForLevel = (p.level || 1) * 200;
-  const currentXP = (p.total_xp || 0) % xpForLevel;
-  const pct = Math.min(100, Math.round((currentXP / xpForLevel) * 100));
-
-  return (
-    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-      className="bg-card border border-white/10 rounded-2xl p-4 space-y-3 hover:border-violet-700/30 transition-all">
-      <div className="flex items-center gap-3">
-        <button onClick={onProfile}>
-          <Avatar name={p.display_name || "?"} />
-        </button>
-        <div className="flex-1 min-w-0">
-          <button onClick={onProfile} className="text-left w-full">
-            <p className="text-sm font-bold text-foreground truncate">{p.display_name || "Unbekannt"}</p>
-          </button>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="flex items-center gap-1 text-[10px] text-violet-400 font-semibold">
-              <Zap className="w-2.5 h-2.5" /> Lv. {p.level || 1}
-            </span>
-            <span className="flex items-center gap-1 text-[10px] text-orange-400 font-semibold">
-              <Flame className="w-2.5 h-2.5" /> {p.current_streak || 0} Streak
-            </span>
-            <span className="text-[10px] text-muted-foreground">{(p.total_xp || 0).toLocaleString()} XP</span>
-          </div>
-        </div>
-        <button onClick={onChat}
-          className="w-9 h-9 rounded-xl bg-violet-500/15 flex items-center justify-center hover:bg-violet-500/30 transition-colors">
-          <Send className="w-3.5 h-3.5 text-violet-400" />
-        </button>
-      </div>
-      {/* XP progress bar */}
-      <div className="space-y-1">
-        <div className="flex justify-between text-[10px] text-muted-foreground">
-          <span>Fortschritt zu Lv. {(p.level || 1) + 1}</span>
-          <span>{pct}%</span>
-        </div>
-        <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-violet-500 to-indigo-400 rounded-full" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-    </motion.div>
   );
 }
