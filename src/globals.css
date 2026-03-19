@@ -4,33 +4,33 @@
 
 @layer base {
   :root {
-    --background: 248 247 255;
-    --foreground: 26 26 46;
+    --background: 250 250 248;
+    --foreground: 40 40 50;
 
     --card: 255 255 255;
-    --card-foreground: 26 26 46;
+    --card-foreground: 40 40 50;
 
     --popover: 255 255 255;
-    --popover-foreground: 26 26 46;
+    --popover-foreground: 40 40 50;
 
-    --primary: 91 79 207;
+    --primary: 262 75% 55%;
     --primary-foreground: 255 255 255;
 
-    --secondary: 240 239 255;
-    --secondary-foreground: 91 79 207;
+    --secondary: 240 245 250;
+    --secondary-foreground: 100 80 200;
 
-    --muted: 245 244 252;
-    --muted-foreground: 107 114 128;
+    --muted: 240 242 245;
+    --muted-foreground: 120 120 140;
 
-    --accent: 0 200 150;
+    --accent: 262 75% 65%;
     --accent-foreground: 255 255 255;
 
-    --destructive: 239 68 68;
+    --destructive: 0 75% 55%;
     --destructive-foreground: 255 255 255;
 
-    --border: 229 228 242;
-    --input: 229 228 242;
-    --ring: 91 79 207;
+    --border: 220 225 235;
+    --input: 240 242 245;
+    --ring: 262 75% 55%;
 
     --radius: 1rem;
   }
@@ -42,8 +42,8 @@
   }
 
   body {
-    background-color: rgb(248 247 255);
-    color: rgb(26 26 46);
+    background-color: rgb(250 250 248);
+    color: rgb(40 40 50);
     font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
