@@ -6,14 +6,14 @@ import { UserProfileRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { useTheme } from "@/lib/ThemeContext";
 import {
-  Home, Target, TrendingUp, ShoppingBag, User, Flame, Coins, Shield, Sun, Moon, Calendar, Users, Sparkles
+  Home, Target, TrendingUp, ShoppingBag, User, Flame, Coins, Shield, Sun, Moon, Calendar, Sparkles
 } from "lucide-react";
 
 const navItems = [
   { name: "Kalender", icon: Calendar, page: "Planner" },
-  { name: "Coach", icon: Sparkles, page: "Coach" },
+  { name: "Charaktere", icon: Sparkles, page: "Characters" },
   { name: "Home", icon: Home, page: "Home", isCenter: true },
-  { name: "Shop", icon: ShoppingBag, page: "Shop" },
+  { name: "Quests", icon: Target, page: "Coach" },
   { name: "Profil", icon: User, page: "Profile" },
 ];
 
