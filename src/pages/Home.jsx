@@ -299,6 +299,7 @@ export default function Home() {
       {activeChallenge && (
         <TimerModal
           challenge={activeChallenge}
+          streak={profile?.current_streak || 0}
           onComplete={handleTimerComplete}
           onClose={handleTimerClose}
         />
