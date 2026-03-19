@@ -10,6 +10,7 @@ import {
   SkillProgressRepo,
 } from "@/services/db";
 import { base44 } from "@/api/base44Client";
+import { getCharactersForLevel } from "@/lib/characters";
 
 /**
  * Schließt eine Challenge ab und vergibt alle Belohnungen.
