@@ -40,36 +40,36 @@ export default function Layout({ children, currentPageName }) {
     <div className="min-h-screen flex flex-col bg-background">
       {/* Top Bar */}
       {!hideNav && (
-        <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-100/80">
+        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-white/5">
           <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
             {/* Logo */}
             <Link to={createPageUrl("Home")} className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-sm">
                 <Flame className="w-4 h-4 text-white" strokeWidth={2.5} />
               </div>
-              <span className="font-bold text-[15px] tracking-tight text-slate-800">ChallengeUp</span>
+              <span className="font-bold text-[15px] tracking-tight text-foreground">ChallengeUp</span>
             </Link>
 
             {/* Right side stats */}
             <div className="flex items-center gap-2">
               {profile && (
                 <>
-                  <div className="flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100">
-                    <Coins className="w-3.5 h-3.5 text-amber-500" />
-                    <span className="text-xs font-semibold text-amber-700 tabular-nums">{(profile.coin_balance || 0).toLocaleString()}</span>
+                  <div className="flex items-center gap-1.5 bg-amber-950/50 px-2.5 py-1 rounded-full border border-amber-800/40">
+                    <Coins className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="text-xs font-semibold text-amber-300 tabular-nums">{(profile.coin_balance || 0).toLocaleString()}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 bg-orange-50 px-2.5 py-1 rounded-full border border-orange-100">
-                    <Flame className="w-3.5 h-3.5 text-orange-500" />
-                    <span className="text-xs font-semibold text-orange-700 tabular-nums">{profile.current_streak || 0}</span>
+                  <div className="flex items-center gap-1.5 bg-orange-950/50 px-2.5 py-1 rounded-full border border-orange-800/40">
+                    <Flame className="w-3.5 h-3.5 text-orange-400" />
+                    <span className="text-xs font-semibold text-orange-300 tabular-nums">{profile.current_streak || 0}</span>
                   </div>
                 </>
               )}
               {user?.role === "admin" && (
                 <Link
                   to={createPageUrl("Admin")}
-                  className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                  className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
                 >
-                  <Shield className="w-3.5 h-3.5 text-slate-500" />
+                  <Shield className="w-3.5 h-3.5 text-slate-300" />
                 </Link>
               )}
             </div>
@@ -86,7 +86,7 @@ export default function Layout({ children, currentPageName }) {
       {!hideNav && (
         <nav className="fixed bottom-0 left-0 right-0 z-50">
           <div
-            className="bg-white/90 backdrop-blur-xl border-t border-slate-100/80"
+            className="bg-background/90 backdrop-blur-xl border-t border-white/5"
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
             <div className="flex items-stretch justify-around max-w-lg mx-auto px-2 h-16">
