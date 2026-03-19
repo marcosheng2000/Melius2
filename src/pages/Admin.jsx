@@ -17,6 +17,7 @@ const TABS = [
   { key: "items", label: "Items" },
   { key: "products", label: "Produkte" },
   { key: "coupons", label: "Coupons" },
+  { key: "user_quests", label: "User-Quests" },
 ];
 
 const FIELDS = {
