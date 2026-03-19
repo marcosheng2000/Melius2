@@ -46,8 +46,8 @@ export default function ChallengeCard({ challenge, onStart, index = 0 }) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.04, duration: 0.3 }}
-      className={`relative bg-white rounded-2xl border overflow-hidden card-hover
-        ${isCompleted ? "border-emerald-100" : "border-slate-100 shadow-sm shadow-slate-100"}`}
+      className={`relative bg-card rounded-2xl border overflow-hidden card-hover
+        ${isCompleted ? "border-emerald-900/40" : "border-white/5 shadow-sm"}`}
     >
       {isCompleted && (
         <div className="absolute inset-0 bg-emerald-50/40 pointer-events-none rounded-2xl" />
@@ -56,14 +56,14 @@ export default function ChallengeCard({ challenge, onStart, index = 0 }) {
       <div className="p-4">
         <div className="flex gap-3 items-start">
           {/* Icon */}
-          <div className={`shrink-0 w-10 h-10 rounded-xl ${cat.bg} ${cat.border} border flex items-center justify-center`}>
+          <div className={`shrink-0 w-10 h-10 rounded-xl opacity-80 ${cat.bg} ${cat.border} border flex items-center justify-center`}>
             <Icon className={`w-5 h-5 ${cat.text}`} strokeWidth={1.75} />
           </div>
 
           {/* Content */}
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
-              <h3 className={`font-semibold text-sm leading-snug ${isCompleted ? "text-slate-400 line-through" : "text-slate-800"}`}>
+              <h3 className={`font-semibold text-sm leading-snug ${isCompleted ? "text-slate-600 line-through" : "text-foreground"}`}>
                 {challenge.title}
               </h3>
               <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${diff.tag}`}>
@@ -72,13 +72,13 @@ export default function ChallengeCard({ challenge, onStart, index = 0 }) {
             </div>
 
             {challenge.description && (
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed line-clamp-2">
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed line-clamp-2">
                 {challenge.description}
               </p>
             )}
 
             <div className="flex items-center gap-3 mt-2.5">
-              <span className="flex items-center gap-1 text-xs text-slate-400">
+              <span className="flex items-center gap-1 text-xs text-slate-500">
                 <Clock className="w-3.5 h-3.5" />
                 {challenge.estimated_minutes} Min
               </span>
@@ -120,7 +120,7 @@ export default function ChallengeCard({ challenge, onStart, index = 0 }) {
 
         {isCompleted && (
           <div className="mt-3 w-full py-2.5 rounded-xl text-sm font-semibold
-            bg-emerald-50 text-emerald-600 border border-emerald-100
+            bg-emerald-950/50 text-emerald-400 border border-emerald-800/40
             flex items-center justify-center gap-2">
             <Check className="w-4 h-4" strokeWidth={2.5} />
             Abgeschlossen
