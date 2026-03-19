@@ -85,6 +85,13 @@ export default function Coach() {
 
   const handleStart = async (challenge) => {
     if (challenge.status === "completed") return;
+    // Wenn bereits eine andere Quest läuft, nur den Timer dieser Quest wieder öffnen
+    if (activeChallenge && activeChallenge.id !== challenge.id) return;
+    // Wenn diese Quest bereits läuft, Timer einfach wieder öffnen
+    if (challenge.status === "in_progress") {
+      setActiveChallenge(challenge);
+      return;
+    }
     await startChallenge(challenge.id);
     setTodayQuests(prev => prev.map(c => c.id === challenge.id ? { ...c, status: "in_progress" } : c));
     setActiveChallenge({ ...challenge, status: "in_progress" });
