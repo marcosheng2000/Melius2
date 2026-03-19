@@ -224,18 +224,45 @@ export default function Profile() {
         </div>
       )}
 
+      {/* Theme toggle row */}
+      <div className="bg-card border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p className="text-sm font-semibold text-foreground">Erscheinungsbild</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{theme === "dark" ? "Dunkles Theme aktiv" : "Helles Theme aktiv"}</p>
+        </div>
+        <button
+          onClick={toggleTheme}
+          className={`relative w-12 h-6 rounded-full transition-colors ${theme === "dark" ? "bg-violet-600" : "bg-slate-300"}`}
+        >
+          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow flex items-center justify-center transition-transform ${theme === "dark" ? "translate-x-6" : "translate-x-0.5"}`}>
+            {theme === "dark" ? <Moon className="w-3 h-3 text-violet-600" /> : <Sun className="w-3 h-3 text-amber-500" />}
+          </span>
+        </button>
+      </div>
+
       {/* Footer */}
       <div className="space-y-3 pt-2">
-        <p className="text-[10px] text-slate-300 text-center leading-relaxed">
+        <p className="text-[10px] text-muted-foreground text-center leading-relaxed">
           Datenschutz · Nutzungsbedingungen · Impressum
         </p>
         <button
           onClick={() => base44.auth.logout()}
-          className="w-full py-3.5 rounded-2xl text-sm font-semibold text-red-400 hover:text-red-500 hover:bg-red-50 border border-transparent hover:border-red-100 transition-all flex items-center justify-center gap-2"
+          className="w-full py-3.5 rounded-2xl text-sm font-semibold text-red-400 hover:text-red-500 hover:bg-red-950/30 border border-transparent hover:border-red-900/30 transition-all flex items-center justify-center gap-2"
         >
           <LogOut className="w-4 h-4" /> Abmelden
         </button>
       </div>
+
+      {/* Add Categories Modal */}
+      <AnimatePresence>
+        {showCatModal && (
+          <AddCategoriesModal
+            currentGoals={profile?.goals || []}
+            onSave={handleSaveCategories}
+            onClose={() => setShowCatModal(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
