@@ -264,54 +264,56 @@ export default function Admin() {
         {tab === "user_quests" && <AdminUserQuests />}
 
         {/* Item list */}
-        {tab !== "user_quests" && loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {items.map((item, i) => (
-              <motion.div
-                key={item.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.02 }}
-                className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex items-center gap-3"
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm text-slate-800 truncate">
-                    {item.title || item.name || item.code || "—"}
-                  </p>
-                  <p className="text-xs text-slate-400 mt-0.5 truncate">
-                    {item.category || item.type || item.difficulty || item.partner || ""}
-                    {item.base_coin_reward ? ` · ${item.base_coin_reward} Coins` : ""}
-                    {item.price_eur ? ` · ${item.price_eur}€` : ""}
-                    {item.price_coins ? ` · ${item.price_coins} Coins` : ""}
-                    {item.discount_percent ? ` · -${item.discount_percent}%` : ""}
-                  </p>
+        {tab !== "user_quests" && (
+          loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {items.map((item, i) => (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.02 }}
+                  className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex items-center gap-3"
+                >
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm text-slate-800 truncate">
+                      {item.title || item.name || item.code || "—"}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-0.5 truncate">
+                      {item.category || item.type || item.difficulty || item.partner || ""}
+                      {item.base_coin_reward ? ` · ${item.base_coin_reward} Coins` : ""}
+                      {item.price_eur ? ` · ${item.price_eur}€` : ""}
+                      {item.price_coins ? ` · ${item.price_coins} Coins` : ""}
+                      {item.discount_percent ? ` · -${item.discount_percent}%` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => { setEditingItem(item); setDrawerOpen(true); }}
+                      className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(item)}
+                      className="w-8 h-8 rounded-xl bg-red-50 flex items-center justify-center hover:bg-red-100 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+              {items.length === 0 && (
+                <div className="text-center py-12">
+                  <p className="text-sm text-slate-400">Keine Einträge vorhanden.</p>
                 </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => { setEditingItem(item); setDrawerOpen(true); }}
-                    className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
-                  >
-                    <Pencil className="w-3.5 h-3.5 text-slate-500" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(item)}
-                    className="w-8 h-8 rounded-xl bg-red-50 flex items-center justify-center hover:bg-red-100 transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-red-400" />
-                  </button>
-                </div>
-              </motion.div>
-            ))}
-            {items.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-sm text-slate-400">Keine Einträge vorhanden.</p>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )
         )}
       </div>
 
