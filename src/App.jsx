@@ -8,6 +8,7 @@ import PageNotFound from './lib/PageNotFound';
 import Coach from './pages/Coach';
 import Characters from './pages/Characters';
 import Stats from './pages/Stats';
+import Community from './pages/Community';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
@@ -64,6 +65,7 @@ const AuthenticatedApp = () => {
       <Route path="/Coach" element={<LayoutWrapper currentPageName="Coach"><Coach /></LayoutWrapper>} />
       <Route path="/Characters" element={<LayoutWrapper currentPageName="Characters"><Characters /></LayoutWrapper>} />
       <Route path="/Stats" element={<LayoutWrapper currentPageName="Stats"><Stats /></LayoutWrapper>} />
+      <Route path="/Community" element={<LayoutWrapper currentPageName="Community"><Community /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
