@@ -5,6 +5,7 @@ import { createPageUrl } from "@/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/ThemeContext";
 import AddCategoriesModal from "@/components/profile/AddCategoriesModal";
+import CommunityWidget from "@/components/profile/CommunityWidget";
 import {
   Coins, Ticket, Crown, LogOut, ChevronRight,
   Flame, Star, Trophy, Plus, Sun, Moon
@@ -175,6 +176,9 @@ export default function Profile() {
             )}
           </div>
         </div>
+
+        {/* Community Widget */}
+        <CommunityWidget user={user} myProfile={profile} />
 
         {/* Menu */}
         <div className="space-y-2">
