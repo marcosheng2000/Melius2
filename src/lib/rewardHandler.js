@@ -75,18 +75,18 @@ export async function completeChallenge({ challenge, profile, user, today }) {
 
   // Level-Up Belohnungen
   const oldLevel = profile.level || 1;
+  const levelRewards = [];
   if (newLevel > oldLevel) {
     for (let lvl = oldLevel + 1; lvl <= newLevel; lvl++) {
-      // Coins-Bonus pro Level
       const levelCoins = lvl * 50;
-      await UserProfileRepo.update(profile.id, { coin_balance: (updatedProfile.coin_balance || 0) + levelCoins });
       updatedProfile.coin_balance = (updatedProfile.coin_balance || 0) + levelCoins;
+      await UserProfileRepo.update(profile.id, { coin_balance: updatedProfile.coin_balance });
       await TransactionRepo.create({
         user_email: user.email, type: "earn", amount: levelCoins,
         reason: `🎉 Level-Up! Level ${lvl} erreicht`,
       });
+      levelRewards.push({ type: "coins", amount: levelCoins, level: lvl });
 
-      // Charakter-Belohnungen für bestimmte Level
       const levelChars = getCharactersForLevel(lvl);
       for (const char of levelChars) {
         const alreadyOwned = await base44.entities.UserCharacter.filter({ user_email: user.email, character_id: char.id });
@@ -100,6 +100,7 @@ export async function completeChallenge({ challenge, profile, user, today }) {
             obtained_via: "level_reward",
             bond_xp: 0, quests_together: 0, minutes_together: 0,
           });
+          levelRewards.push({ type: "character", name: char.name, level: lvl });
         }
       }
     }
