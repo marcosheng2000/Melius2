@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { DailyChallengeRepo, UserProfileRepo, TransactionRepo } from "@/services/db";
+import auth from "@/services/auth";
 import { motion, AnimatePresence } from "framer-motion";
 import { Calendar, ChevronDown, ChevronUp } from "lucide-react";
 import ChallengeCard from "@/components/challenges/ChallengeCard";
