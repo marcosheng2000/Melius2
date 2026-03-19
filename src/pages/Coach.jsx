@@ -31,6 +31,7 @@ export default function Coach() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState(null);
+  const [timerOpen, setTimerOpen] = useState(false);
   const [extraInput, setExtraInput] = useState("");
   const [showInput, setShowInput] = useState(false);
 
