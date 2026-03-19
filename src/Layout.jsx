@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
+import { UserProfileRepo } from "@/services/db";
+import auth from "@/services/auth";
 import { useTheme } from "@/lib/ThemeContext";
 import {
   Home, Target, TrendingUp, ShoppingBag, User, Flame, Coins, Shield, Sun, Moon
@@ -26,9 +28,9 @@ export default function Layout({ children, currentPageName }) {
 
   const loadUser = async () => {
     try {
-      const u = await base44.auth.me();
+      const u = await auth.me();
       setUser(u);
-      const profiles = await base44.entities.UserProfile.filter({ created_by: u.email });
+      const profiles = await UserProfileRepo.filter({ created_by: u.email });
       if (profiles.length > 0) setProfile(profiles[0]);
     } catch {}
   };
