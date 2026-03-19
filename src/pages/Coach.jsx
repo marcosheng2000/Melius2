@@ -112,6 +112,7 @@ export default function Coach() {
     setActiveChallenge(null);
   };
 
+  // Timer schließen = Quest wird auf "pending" zurückgesetzt, kein anderes Quest kann gestartet werden
   const handleTimerClose = async () => {
     if (activeChallenge) {
       await DailyChallengeRepo.update(activeChallenge.id, { status: "pending" });
