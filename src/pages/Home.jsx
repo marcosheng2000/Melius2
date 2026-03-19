@@ -49,33 +49,30 @@ export default function Home() {
   useEffect(() => { init(); }, []);
 
   const init = async () => {
-    const u = await base44.auth.me();
+    const u = await auth.me();
     setUser(u);
 
-    const profiles = await base44.entities.UserProfile.filter({ created_by: u.email });
+    const profiles = await UserProfileRepo.filter({ created_by: u.email });
     if (!profiles.length) { navigate(createPageUrl("Onboarding")); return; }
 
     const prof = profiles[0];
     setProfile(prof);
     setTodayMinutes(prof.daily_minutes || 10);
 
-    // Streak-Reset: wenn gestern nicht abgeschlossen und kein Shield
     if (prof.last_completed_date && prof.last_completed_date !== today) {
       const diff = moment(today).diff(moment(prof.last_completed_date), "days");
       if (diff > 1 && !prof.streak_shield_available) {
-        await base44.entities.UserProfile.update(prof.id, { current_streak: 0 });
+        await UserProfileRepo.update(prof.id, { current_streak: 0 });
         prof.current_streak = 0;
       }
     }
 
-    // Reroll-Zähler täglich zurücksetzen
     if (prof.reroll_date !== today) {
-      await base44.entities.UserProfile.update(prof.id, { rerolls_today: 0, reroll_date: today });
+      await UserProfileRepo.update(prof.id, { rerolls_today: 0, reroll_date: today });
       prof.rerolls_today = 0;
     }
 
-    // Heutige Challenges laden oder neu generieren
-    let todayChallenges = await base44.entities.DailyChallenge.filter({
+    let todayChallenges = await DailyChallengeRepo.filter({
       user_email: u.email,
       date: today,
     });
@@ -122,7 +119,7 @@ export default function Home() {
   const handleTimerClose = async () => {
     // Timer abgebrochen: Status zurück auf pending
     if (activeChallenge) {
-      await base44.entities.DailyChallenge.update(activeChallenge.id, { status: "pending" });
+      await DailyChallengeRepo.update(activeChallenge.id, { status: "pending" });
       setChallenges(prev => prev.map(c =>
         c.id === activeChallenge.id ? { ...c, status: "pending" } : c
       ));
@@ -140,7 +137,7 @@ export default function Home() {
     if (!pending.length) { setRerolling(false); return; }
 
     const target = pending[Math.floor(Math.random() * pending.length)];
-    const templates = await base44.entities.ChallengeTemplate.filter({ active: true });
+    const templates = await ChallengeTemplateRepo.filter({ active: true });
     const usedIds = new Set(challenges.map(c => c.template_id).filter(id => id && id !== "ai_generated"));
     const available = templates.filter(t =>
       !usedIds.has(t.id) && t.difficulty === target.difficulty
@@ -159,11 +156,11 @@ export default function Home() {
         coin_reward: Math.round((newT.base_coin_reward || 10) * mult),
         xp_reward: Math.round((newT.base_xp_reward || 15) * mult),
       };
-      await base44.entities.DailyChallenge.update(target.id, updated);
+      await DailyChallengeRepo.update(target.id, updated);
       setChallenges(prev => prev.map(c => c.id === target.id ? { ...c, ...updated } : c));
     }
 
-    await base44.entities.UserProfile.update(profile.id, {
+    await UserProfileRepo.update(profile.id, {
       rerolls_today: (profile.rerolls_today || 0) + 1,
     });
     setProfile(p => ({ ...p, rerolls_today: (p.rerolls_today || 0) + 1 }));
@@ -175,7 +172,7 @@ export default function Home() {
     const newMinutes = todayMinutes + extraMinutes;
     setTodayMinutes(newMinutes);
     setExtraTimeOpen(false);
-    await base44.entities.UserProfile.update(profile.id, { daily_minutes: newMinutes });
+    await UserProfileRepo.update(profile.id, { daily_minutes: newMinutes });
 
     const extra = await generateExtraChallenges(user, profile, today, challenges, 2);
     if (extra.length > 0) {
