@@ -378,7 +378,7 @@ export default function Characters() {
             <motion.div
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 260 }}
-              className="relative w-full max-w-lg bg-card border-t border-white/10 rounded-t-3xl p-6 space-y-4 z-10"
+              className="relative w-full max-w-lg bg-card border-t border-white/10 rounded-t-3xl p-6 pb-28 space-y-4 z-10"
             >
               <button className="absolute top-4 right-4" onClick={() => setSelectedChar(null)}>
                 <X className="w-5 h-5 text-muted-foreground" />
@@ -482,7 +482,7 @@ export default function Characters() {
             <motion.div
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 260 }}
-              className="relative w-full max-w-lg bg-card border-t border-white/10 rounded-t-3xl p-6 space-y-4 z-10 max-h-[80vh] overflow-y-auto"
+              className="relative w-full max-w-lg bg-card border-t border-white/10 rounded-t-3xl p-6 pb-28 space-y-4 z-10 max-h-[80vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-black text-foreground">✨ Ziehungs-Ergebnis</h2>
