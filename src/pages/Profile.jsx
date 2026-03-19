@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/ThemeContext";
 import AddCategoriesModal from "@/components/profile/AddCategoriesModal";
 import CommunityWidget from "@/components/profile/CommunityWidget";
+import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
 import {
   Coins, Ticket, Crown, LogOut, ChevronRight,
   Flame, Star, Trophy, Plus, Sun, Moon

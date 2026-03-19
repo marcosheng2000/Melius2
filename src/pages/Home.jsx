@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import moment from "moment";
 import "moment/locale/de";
 import StatPill from "@/components/home/StatPill";
+import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
 
 moment.locale("de");
 
