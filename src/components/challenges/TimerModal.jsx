@@ -368,6 +368,7 @@ export default function TimerModal({ challenge, streak = 0, onComplete, onClose 
           )}
         </div>
       </motion.div>
+      </motion.div>
     </AnimatePresence>
   );
 }
