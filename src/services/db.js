@@ -48,3 +48,5 @@ export const UserCouponRepo     = makeRepo("UserCoupon");
 export const VirtualItemRepo    = makeRepo("VirtualItem");
 export const SkillNodeRepo      = makeRepo("SkillNode");
 export const SkillProgressRepo  = makeRepo("SkillProgress");
+export const PlannedChallengeRepo = makeRepo("PlannedChallenge");
+export const MessageRepo        = makeRepo("Message");
