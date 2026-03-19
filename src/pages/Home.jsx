@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { UserProfileRepo, DailyChallengeRepo, ChallengeTemplateRepo } from "@/services/db";
+import auth from "@/services/auth";
 import { Flame, Coins, Star, Trophy, Sparkles, RefreshCw, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import moment from "moment";
