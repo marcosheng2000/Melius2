@@ -46,11 +46,11 @@ export default function Challenges() {
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
-    const u = await base44.auth.me();
+    const u = await auth.me();
     setUser(u);
-    const profiles = await base44.entities.UserProfile.filter({ created_by: u.email });
+    const profiles = await UserProfileRepo.filter({ created_by: u.email });
     if (profiles.length > 0) setProfile(profiles[0]);
-    const chs = await base44.entities.DailyChallenge.filter({ user_email: u.email }, "-date", 50);
+    const chs = await DailyChallengeRepo.filter({ user_email: u.email }, "-date", 50);
     setChallenges(chs);
     setLoading(false);
   };
@@ -61,19 +61,19 @@ export default function Challenges() {
     const coins = ch.coin_reward;
     const xp = ch.xp_reward;
 
-    await base44.entities.DailyChallenge.update(ch.id, { status: "completed", completed_at: new Date().toISOString() });
+    await DailyChallengeRepo.update(ch.id, { status: "completed", completed_at: new Date().toISOString() });
     const newStreak = profile.last_completed_date === today
       ? profile.current_streak
       : (profile.current_streak || 0) + 1;
 
-    await base44.entities.UserProfile.update(profile.id, {
+    await UserProfileRepo.update(profile.id, {
       coin_balance: (profile.coin_balance || 0) + coins,
       total_xp: (profile.total_xp || 0) + xp,
       current_streak: newStreak,
       best_streak: Math.max(newStreak, profile.best_streak || 0),
       last_completed_date: today,
     });
-    await base44.entities.Transaction.create({ user_email: user.email, type: "earn", amount: coins, reason: `Challenge: ${ch.title}` });
+    await TransactionRepo.create({ user_email: user.email, type: "earn", amount: coins, reason: `Challenge: ${ch.title}` });
 
     setChallenges(prev => prev.map(c => c.id === ch.id ? { ...c, status: "completed" } : c));
     setProfile(p => ({ ...p, coin_balance: (p.coin_balance || 0) + coins, current_streak: newStreak }));
