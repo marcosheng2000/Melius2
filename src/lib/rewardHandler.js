@@ -73,6 +73,38 @@ export async function completeChallenge({ challenge, profile, user, today }) {
     }
   }
 
+  // Level-Up Belohnungen
+  const oldLevel = profile.level || 1;
+  if (newLevel > oldLevel) {
+    for (let lvl = oldLevel + 1; lvl <= newLevel; lvl++) {
+      // Coins-Bonus pro Level
+      const levelCoins = lvl * 50;
+      await UserProfileRepo.update(profile.id, { coin_balance: (updatedProfile.coin_balance || 0) + levelCoins });
+      updatedProfile.coin_balance = (updatedProfile.coin_balance || 0) + levelCoins;
+      await TransactionRepo.create({
+        user_email: user.email, type: "earn", amount: levelCoins,
+        reason: `🎉 Level-Up! Level ${lvl} erreicht`,
+      });
+
+      // Charakter-Belohnungen für bestimmte Level
+      const levelChars = getCharactersForLevel(lvl);
+      for (const char of levelChars) {
+        const alreadyOwned = await base44.entities.UserCharacter.filter({ user_email: user.email, character_id: char.id });
+        if (alreadyOwned.length === 0) {
+          await base44.entities.UserCharacter.create({
+            user_email: user.email,
+            character_id: char.id,
+            character_name: char.name,
+            rarity: char.rarity,
+            evolution_stage: char.stage,
+            obtained_via: "level_reward",
+            bond_xp: 0, quests_together: 0, minutes_together: 0,
+          });
+        }
+      }
+    }
+  }
+
   // Bond XP für aktiven Begleiter
   if (profile.active_companion_id) {
     const companionRecords = await base44.entities.UserCharacter.filter({ user_email: user.email });
