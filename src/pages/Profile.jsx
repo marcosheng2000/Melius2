@@ -2,11 +2,36 @@ import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "@/lib/ThemeContext";
+import AddCategoriesModal from "@/components/profile/AddCategoriesModal";
 import {
   Coins, Ticket, Crown, LogOut, ChevronRight,
-  Flame, Star, Trophy, Package, Dumbbell, BookOpen, Brain, Briefcase, Users
+  Flame, Star, Trophy, Dumbbell, BookOpen, Brain, Briefcase, Users, Plus, Sun, Moon
 } from "lucide-react";
+
+const ALL_CATEGORIES_MAP = {
+  fitness: { label: "Fitness", emoji: "💪" },
+  gesundheit: { label: "Gesundheit", emoji: "❤️" },
+  ernaehrung: { label: "Ernährung", emoji: "🥗" },
+  schlaf: { label: "Schlaf", emoji: "🌙" },
+  lernen: { label: "Lernen", emoji: "📚" },
+  schule: { label: "Schule", emoji: "🎓" },
+  produktivitaet: { label: "Produktivität", emoji: "⚡" },
+  fokus: { label: "Fokus", emoji: "🎯" },
+  zeitmanagement: { label: "Zeitmanagement", emoji: "⏰" },
+  lesen: { label: "Lesen", emoji: "📖" },
+  kreativitaet: { label: "Kreativität", emoji: "🎨" },
+  achtsamkeit: { label: "Achtsamkeit", emoji: "🧘" },
+  meditation: { label: "Meditation", emoji: "🌸" },
+  soziales: { label: "Soziales", emoji: "🤝" },
+  selbstbewusstsein: { label: "Selbstbewusstsein", emoji: "💎" },
+  disziplin: { label: "Disziplin", emoji: "🔥" },
+  ordnung: { label: "Ordnung", emoji: "📋" },
+  finanzen: { label: "Finanzen", emoji: "💰" },
+  hobbys: { label: "Hobbys", emoji: "🌟" },
+  persoenliche_ziele: { label: "Pers. Ziele", emoji: "🧭" },
+};
 
 export default function Profile() {
   const [user, setUser] = useState(null);
@@ -14,6 +39,8 @@ export default function Profile() {
   const [orders, setOrders] = useState([]);
   const [inventory, setInventory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showCatModal, setShowCatModal] = useState(false);
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => { loadData(); }, []);
 
@@ -47,10 +74,16 @@ export default function Profile() {
   ];
 
   const menuItems = [
-    { icon: Coins, label: "Wallet", desc: "Coins & Verlauf", page: "Wallet", color: "bg-amber-50 text-amber-500" },
-    { icon: Ticket, label: "Gutscheine", desc: "Deine Coupons", page: "Coupons", color: "bg-violet-50 text-violet-500" },
-    { icon: Crown, label: "Premium", desc: profile?.is_premium ? "Aktiv ✓" : "Upgraden", page: "Premium", color: "bg-orange-50 text-orange-500" },
+    { icon: Coins, label: "Wallet", desc: "Coins & Verlauf", page: "Wallet", color: "bg-amber-950/50 text-amber-400" },
+    { icon: Ticket, label: "Gutscheine", desc: "Deine Coupons", page: "Coupons", color: "bg-violet-950/50 text-violet-400" },
+    { icon: Crown, label: "Premium", desc: profile?.is_premium ? "Aktiv ✓" : "Upgraden", page: "Premium", color: "bg-orange-950/50 text-orange-400" },
   ];
+
+  const handleSaveCategories = async (newGoals) => {
+    await base44.entities.UserProfile.update(profile.id, { goals: newGoals });
+    setProfile(p => ({ ...p, goals: newGoals }));
+    setShowCatModal(false);
+  };
 
   return (
     <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
