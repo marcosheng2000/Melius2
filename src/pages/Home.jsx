@@ -156,6 +156,21 @@ export default function Home() {
         </motion.div>
       )}
 
+      {/* Stats CTA */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.13 }}>
+        <Link to={createPageUrl("Stats")}
+          className="flex items-center gap-4 bg-gradient-to-r from-sky-600/10 to-indigo-600/10 border border-sky-500/20 rounded-2xl p-4 hover:border-sky-500/40 transition-all group">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 flex items-center justify-center shrink-0">
+            <TrendingUp className="w-6 h-6 text-white" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-black text-foreground">Statistiken</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Dein Fortschritt über Zeit</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-sky-400 transition-colors" />
+        </Link>
+      </motion.div>
+
       {/* Coach CTA */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
         <Link to={createPageUrl("Coach")}
