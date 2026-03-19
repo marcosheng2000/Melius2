@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 @layer base {
+  /* === DARK MODE (default) === */
   :root {
     --background: 222 20% 10%;
     --foreground: 220 15% 92%;
@@ -43,6 +44,46 @@
     --sidebar-border: 222 15% 22%;
     --sidebar-ring: 262 83% 70%;
   }
+
+  /* === LIGHT MODE === */
+  [data-theme="light"] {
+    --background: 248 247 255;
+    --foreground: 26 26 46;
+
+    --card: 255 255 255;
+    --card-foreground: 26 26 46;
+
+    --popover: 255 255 255;
+    --popover-foreground: 26 26 46;
+
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 239 255;
+    --secondary-foreground: 91 79 207;
+
+    --muted: 245 244 252;
+    --muted-foreground: 107 114 128;
+
+    --accent: 240 239 255;
+    --accent-foreground: 26 26 46;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 229 228 242;
+    --input: 229 228 242;
+    --ring: 262 83% 58%;
+
+    --sidebar-background: 248 247 255;
+    --sidebar-foreground: 107 114 128;
+    --sidebar-primary: 262 83% 58%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 245 244 252;
+    --sidebar-accent-foreground: 26 26 46;
+    --sidebar-border: 229 228 242;
+    --sidebar-ring: 262 83% 58%;
+  }
 }
 
 @layer base {
@@ -51,11 +92,12 @@
   }
 
   body {
-    background-color: hsl(222, 20%, 10%);
-    color: hsl(220, 15%, 92%);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
     font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
@@ -79,7 +121,7 @@
 }
 .card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 32px -4px rgba(139, 92, 246, 0.15);
+  box-shadow: 0 12px 32px -4px rgba(139, 92, 246, 0.12);
 }
 
 /* Timer ring animation */
