@@ -235,7 +235,7 @@ export default function Coach() {
 
           <AnimatePresence>
             {todayQuests.map((quest, i) => {
-              const isActive = quest.status === "in_progress";
+              const isActive = activeChallenge?.id === quest.id;
               const isCompleted = quest.status === "completed";
               const isBlocked = activeChallenge && quest.id !== activeChallenge.id && !isCompleted;
 
