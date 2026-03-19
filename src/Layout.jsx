@@ -10,9 +10,9 @@ import {
 } from "lucide-react";
 
 const navItems = [
-  { name: "Home", icon: Home, page: "Home", filledIcon: Home },
   { name: "Challenges", icon: Target, page: "Challenges" },
   { name: "Fortschritt", icon: TrendingUp, page: "SkillTree" },
+  { name: "Home", icon: Home, page: "Home", isCenter: true },
   { name: "Shop", icon: ShoppingBag, page: "Shop" },
   { name: "Profil", icon: User, page: "Profile" },
 ];

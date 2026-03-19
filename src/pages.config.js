@@ -47,34 +47,34 @@
  *
  * The mainPage value must match a key in the PAGES object exactly.
  */
+import Admin from './pages/Admin';
+import Challenges from './pages/Challenges';
+import Coupons from './pages/Coupons';
+import Home from './pages/Home';
 import Landing from './pages/Landing';
 import Onboarding from './pages/Onboarding';
-import Home from './pages/Home';
-import Challenges from './pages/Challenges.jsx';
-import SkillTree from './pages/SkillTree';
-import Shop from './pages/Shop';
-import ProductDetail from './pages/ProductDetail';
-import Wallet from './pages/Wallet';
-import Coupons from './pages/Coupons';
-import Profile from './pages/Profile';
 import Premium from './pages/Premium';
-import Admin from './pages/Admin';
+import ProductDetail from './pages/ProductDetail';
+import Profile from './pages/Profile';
+import Shop from './pages/Shop';
+import SkillTree from './pages/SkillTree';
+import Wallet from './pages/Wallet';
 import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
+    "Admin": Admin,
+    "Challenges": Challenges,
+    "Coupons": Coupons,
+    "Home": Home,
     "Landing": Landing,
     "Onboarding": Onboarding,
-    "Home": Home,
-    "Challenges": Challenges,
-    "SkillTree": SkillTree,
-    "Shop": Shop,
-    "ProductDetail": ProductDetail,
-    "Wallet": Wallet,
-    "Coupons": Coupons,
-    "Profile": Profile,
     "Premium": Premium,
-    "Admin": Admin,
+    "ProductDetail": ProductDetail,
+    "Profile": Profile,
+    "Shop": Shop,
+    "SkillTree": SkillTree,
+    "Wallet": Wallet,
 }
 
 export const pagesConfig = {
