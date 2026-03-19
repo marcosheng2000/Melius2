@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import auth from "@/services/auth";
 import { createPageUrl } from "@/utils";
 import { motion } from "framer-motion";
 import { Flame, Sword, Shield, Star, Zap, Trophy, ArrowRight, Sparkles, Crown } from "lucide-react";
@@ -23,11 +23,11 @@ export default function Landing() {
 
   const handleStart = async () => {
     try {
-      const isAuth = await base44.auth.isAuthenticated();
+      const isAuth = await auth.isAuthenticated();
       if (isAuth) window.location.href = createPageUrl("Home");
-      else base44.auth.redirectToLogin(createPageUrl("Home"));
+      else auth.redirectToLogin(createPageUrl("Home"));
     } catch {
-      base44.auth.redirectToLogin(createPageUrl("Home"));
+      auth.redirectToLogin(createPageUrl("Home"));
     }
   };
 
