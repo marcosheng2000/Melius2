@@ -104,12 +104,12 @@ export default function Community() {
           </div>
           <div className="grid grid-cols-3 gap-3 pt-2">
             {[
-              { icon: Star, label: "Level", value: lvl, color: "text-violet-400" },
-              { icon: Flame, label: "Streak", value: streak, color: "text-orange-400" },
-              { icon: Trophy, label: "Rekord", value: viewedProfile.best_streak || 0, color: "text-amber-400" },
-            ].map(({ icon: Icon, label, value, color }) => (
+              { IconC: Star, label: "Level", value: lvl, color: "text-violet-400" },
+              { IconC: Flame, label: "Streak", value: streak, color: "text-orange-400" },
+              { IconC: Trophy, label: "Rekord", value: viewedProfile.best_streak || 0, color: "text-amber-400" },
+            ].map(({ IconC, label, value, color }) => (
               <div key={label} className="bg-background rounded-xl p-3 text-center">
-                <Icon className={`w-5 h-5 ${color} mx-auto mb-1`} />
+                <IconC className={`w-5 h-5 ${color} mx-auto mb-1`} />
                 <p className="text-base font-black text-foreground">{value}</p>
                 <p className="text-[10px] text-muted-foreground">{label}</p>
               </div>
