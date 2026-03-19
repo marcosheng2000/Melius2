@@ -99,12 +99,12 @@ export default function Layout({ children, currentPageName }) {
 
       {/* Bottom Nav */}
       {!hideNav && (
-        <nav className="fixed bottom-0 left-0 right-0 z-50">
+        <nav className="fixed bottom-4 left-0 right-0 z-50 flex justify-center px-4">
           <div
-            className="bg-background/90 backdrop-blur-xl border-t border-white/5"
+            className="bg-card/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl w-full max-w-lg"
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
-            <div className="flex items-end justify-around max-w-lg mx-auto px-2 h-16">
+            <div className="flex items-center justify-around px-2 h-[68px]">
               {navItems.map((item) => {
                 const isActive = currentPageName === item.page;
                 if (item.isCenter) {
@@ -112,17 +112,16 @@ export default function Layout({ children, currentPageName }) {
                     <Link
                       key={item.page}
                       to={createPageUrl(item.page)}
-                      className="flex flex-col items-center justify-end gap-1 flex-1 relative pb-2"
+                      className="flex flex-col items-center justify-center gap-1 flex-1"
                     >
-                      {/* Elevated center button */}
-                      <div className={`absolute -top-5 w-14 h-14 rounded-full flex items-center justify-center shadow-xl transition-all ${
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-all ${
                         isActive
-                          ? "bg-violet-500 shadow-violet-500/40"
+                          ? "bg-violet-500 shadow-violet-500/50"
                           : "bg-gradient-to-br from-violet-600 to-indigo-700 shadow-violet-900/40"
                       }`}>
-                        <item.icon className="w-6 h-6 text-white" strokeWidth={2} />
+                        <item.icon className="w-6 h-6 text-white" strokeWidth={2.5} />
                       </div>
-                      <span className={`text-[10px] font-medium mt-1 transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}>
+                      <span className={`text-[10px] font-semibold transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}>
                         {item.name}
                       </span>
                     </Link>
@@ -132,20 +131,17 @@ export default function Layout({ children, currentPageName }) {
                   <Link
                     key={item.page}
                     to={createPageUrl(item.page)}
-                    className="flex flex-col items-center justify-center gap-1 flex-1 relative pb-1"
+                    className="flex flex-col items-center justify-center gap-1 flex-1"
                   >
-                    {isActive && (
-                      <span className="absolute top-1 w-5 h-0.5 rounded-full bg-violet-500" />
-                    )}
-                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
-                      isActive ? "bg-violet-500/15" : ""
+                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${
+                      isActive ? "bg-violet-500/20" : "hover:bg-white/5"
                     }`}>
                       <item.icon
-                        className={`w-5 h-5 transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}
+                        className={`w-5 h-5 transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}
                         strokeWidth={isActive ? 2.5 : 1.75}
                       />
                     </div>
-                    <span className={`text-[10px] font-medium transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}>
+                    <span className={`text-[10px] font-semibold transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}>
                       {item.name}
                     </span>
                   </Link>
