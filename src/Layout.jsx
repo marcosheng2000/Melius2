@@ -93,7 +93,7 @@ export default function Layout({ children, currentPageName }) {
       )}
 
       {/* Page content */}
-      <main className={`flex-1 ${!hideNav ? "pb-24" : ""}`}>
+      <main className={`flex-1 ${!hideNav ? "pb-32" : ""}`}>
         {children}
       </main>
 
