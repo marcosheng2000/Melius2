@@ -9,6 +9,7 @@ import {
   TransactionRepo,
   SkillProgressRepo,
 } from "@/services/db";
+import { base44 } from "@/api/base44Client";
 
 /**
  * Schließt eine Challenge ab und vergibt alle Belohnungen.
@@ -68,6 +69,19 @@ export async function completeChallenge({ challenge, profile, user, today }) {
       await SkillProgressRepo.update(sp[0].id, { xp: newSkillXp, level: Math.floor(newSkillXp / 100) });
     } else {
       await SkillProgressRepo.create({ user_email: user.email, node_id: category, category, xp, level: 0 });
+    }
+  }
+
+  // Bond XP für aktiven Begleiter
+  if (profile.active_companion_id) {
+    const companionRecords = await base44.entities.UserCharacter.filter({ user_email: user.email });
+    const companion = companionRecords.find(c => c.id === profile.active_companion_id);
+    if (companion) {
+      await base44.entities.UserCharacter.update(companion.id, {
+        bond_xp: (companion.bond_xp || 0) + 1,
+        quests_together: (companion.quests_together || 0) + 1,
+        minutes_together: (companion.minutes_together || 0) + Math.round((challenge.estimated_minutes || 10)),
+      });
     }
   }
 
