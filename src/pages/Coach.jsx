@@ -321,12 +321,33 @@ export default function Coach() {
         </div>
       </div>
 
-      {activeChallenge && (
+      {/* Floating Banner wenn Quest aktiv aber Timer minimiert */}
+      {activeChallenge && !timerOpen && (
+        <motion.div
+          initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+          className="fixed bottom-24 left-0 right-0 z-40 flex justify-center px-4 pointer-events-none"
+        >
+          <button
+            onClick={() => setTimerOpen(true)}
+            className="pointer-events-auto flex items-center gap-3 bg-violet-600 hover:bg-violet-500 text-white px-5 py-3 rounded-2xl shadow-xl shadow-violet-900/50 transition-all"
+          >
+            <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
+            <div className="text-left">
+              <p className="text-xs font-black leading-none">{activeChallenge.title}</p>
+              <p className="text-[10px] text-violet-200 mt-0.5">Quest läuft – tippen zum Fortfahren</p>
+            </div>
+            <Play className="w-4 h-4 ml-1" />
+          </button>
+        </motion.div>
+      )}
+
+      {/* Timer Popup */}
+      {activeChallenge && timerOpen && (
         <TimerModal
           challenge={activeChallenge}
           streak={profile?.current_streak || 0}
           onComplete={handleTimerComplete}
-          onClose={handleTimerClose}
+          onClose={handleTimerAbort}
         />
       )}
     </>
