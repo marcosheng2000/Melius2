@@ -259,8 +259,11 @@ export default function Admin() {
           </button>
         </div>
 
+        {/* User-Quests Tab */}
+        {tab === "user_quests" && <AdminUserQuests />}
+
         {/* Item list */}
-        {loading ? (
+        {tab !== "user_quests" && loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
           </div>
