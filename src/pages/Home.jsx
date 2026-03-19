@@ -157,6 +157,12 @@ export default function Home() {
         </motion.div>
       )}
 
+      {/* Aktiver Begleiter */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
+        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Dein Begleiter</p>
+        <ActiveCompanionCard profile={profile} />
+      </motion.div>
+
       {/* Stats CTA */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.13 }}>
         <Link to={createPageUrl("Stats")}

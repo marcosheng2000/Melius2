@@ -178,6 +178,12 @@ export default function Profile() {
           </div>
         </div>
 
+        {/* Aktiver Begleiter */}
+        <div>
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Dein Begleiter</p>
+          <ActiveCompanionCard profile={profile} />
+        </div>
+
         {/* Community Widget */}
         <CommunityWidget user={user} myProfile={profile} />
 
