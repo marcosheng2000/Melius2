@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Pause, Play, Coins, Zap, Flame, AlertTriangle, ChevronRight, Pause as PauseIcon } from "lucide-react";
+import { X, Pause, Play, Coins, Zap, Flame, AlertTriangle, ChevronRight } from "lucide-react";
 import confetti from "canvas-confetti";
 
 // ── Konfigurierbare Texte ──────────────────────────────────────────────────
