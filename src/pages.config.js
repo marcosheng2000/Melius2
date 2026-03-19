@@ -61,6 +61,7 @@ import Profile from './pages/Profile';
 import Shop from './pages/Shop';
 import SkillTree from './pages/SkillTree';
 import Wallet from './pages/Wallet';
+import Stats from './pages/Stats';
 import __Layout from './Layout.jsx';
 
 
