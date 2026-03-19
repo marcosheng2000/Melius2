@@ -119,7 +119,7 @@ export async function completeChallenge({ challenge, profile, user, today }) {
     }
   }
 
-  return { updatedProfile, coinsEarned: coins, xpEarned: xp };
+  return { updatedProfile, coinsEarned: coins, xpEarned: xp, levelRewards, newLevel, oldLevel };
 }
 
 /**
