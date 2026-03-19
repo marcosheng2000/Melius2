@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
+import { useTheme } from "@/lib/ThemeContext";
 import {
-  Home, Target, TrendingUp, ShoppingBag, User, Flame, Coins, Shield
+  Home, Target, TrendingUp, ShoppingBag, User, Flame, Coins, Shield, Sun, Moon
 } from "lucide-react";
 
 const navItems = [
@@ -17,6 +18,7 @@ const navItems = [
 export default function Layout({ children, currentPageName }) {
   const [profile, setProfile] = useState(null);
   const [user, setUser] = useState(null);
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     loadUser();
@@ -64,6 +66,17 @@ export default function Layout({ children, currentPageName }) {
                   </div>
                 </>
               )}
+              {/* Theme Toggle */}
+              <button
+                onClick={toggleTheme}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+                title={theme === "dark" ? "Light Mode" : "Dark Mode"}
+              >
+                {theme === "dark"
+                  ? <Sun className="w-3.5 h-3.5 text-amber-300" />
+                  : <Moon className="w-3.5 h-3.5 text-slate-500" />
+                }
+              </button>
               {user?.role === "admin" && (
                 <Link
                   to={createPageUrl("Admin")}
