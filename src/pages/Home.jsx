@@ -1,19 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { UserProfileRepo, DailyChallengeRepo, ChallengeTemplateRepo } from "@/services/db";
+import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
 import auth from "@/services/auth";
-import { Flame, Coins, Star, Trophy, Sparkles, RefreshCw, Loader2 } from "lucide-react";
+import { Flame, Coins, Star, Trophy, Sparkles, ChevronRight, Zap } from "lucide-react";
 import { motion } from "framer-motion";
 import moment from "moment";
 import "moment/locale/de";
-import DailyProgress from "@/components/home/DailyProgress";
 import StatPill from "@/components/home/StatPill";
-import ExtraTimeSheet from "@/components/home/ExtraTimeSheet";
-import ChallengeCard from "@/components/challenges/ChallengeCard";
-import TimerModal from "@/components/challenges/TimerModal";
-import { generateDailyChallenges, generateExtraChallenges } from "@/lib/challengeGenerator";
-import { completeChallenge, startChallenge } from "@/lib/rewardHandler";
 
 moment.locale("de");
 
@@ -25,23 +19,16 @@ const GREETINGS = [
   "Bleib dran – deine beste Version wartet.",
 ];
 
-const DIFF_SECTIONS = [
-  { key: "leicht", label: "Leicht", emoji: "🌱", color: "text-emerald-600" },
-  { key: "mittel", label: "Mittel", emoji: "⚡️", color: "text-amber-600" },
-  { key: "schwer", label: "Schwer", emoji: "🔥", color: "text-red-500" },
-];
+const CATEGORY_EMOJI = {
+  fitness: "💪", lernen: "📚", achtsamkeit: "🧘", produktivitaet: "⚡", soziales: "🤝",
+};
 
 export default function Home() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [challenges, setChallenges] = useState([]);
+  const [todayStats, setTodayStats] = useState({ completed: 0, total: 0 });
   const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
-  const [activeChallenge, setActiveChallenge] = useState(null);
-  const [rerolling, setRerolling] = useState(false);
-  const [extraTimeOpen, setExtraTimeOpen] = useState(false);
-  const [todayMinutes, setTodayMinutes] = useState(10);
 
   const today = moment().format("YYYY-MM-DD");
   const greeting = useMemo(() => GREETINGS[new Date().getDay() % GREETINGS.length], []);
@@ -57,8 +44,8 @@ export default function Home() {
 
     const prof = profiles[0];
     setProfile(prof);
-    setTodayMinutes(prof.daily_minutes || 10);
 
+    // Streak-Check
     if (prof.last_completed_date && prof.last_completed_date !== today) {
       const diff = moment(today).diff(moment(prof.last_completed_date), "days");
       if (diff > 1 && !prof.streak_shield_available) {
@@ -67,243 +54,138 @@ export default function Home() {
       }
     }
 
-    if (prof.reroll_date !== today) {
-      await UserProfileRepo.update(prof.id, { rerolls_today: 0, reroll_date: today });
-      prof.rerolls_today = 0;
-    }
-
-    let todayChallenges = await DailyChallengeRepo.filter({
-      user_email: u.email,
-      date: today,
+    // Heutige Quest-Stats
+    const todayChallenges = await DailyChallengeRepo.filter({ user_email: u.email, date: today });
+    setTodayStats({
+      completed: todayChallenges.filter(c => c.status === "completed").length,
+      total: todayChallenges.length,
     });
 
-    if (todayChallenges.length === 0) {
-      setGenerating(true);
-      todayChallenges = await generateDailyChallenges(u, prof, today);
-      setGenerating(false);
-    }
-
-    setChallenges(todayChallenges);
     setLoading(false);
   };
 
-  // Challenge starten: Status → in_progress, Timer öffnen
-  const handleStart = async (challenge) => {
-    if (challenge.status === "completed") return;
-    await startChallenge(challenge.id);
-    setChallenges(prev => prev.map(c =>
-      c.id === challenge.id ? { ...c, status: "in_progress" } : c
-    ));
-    setActiveChallenge({ ...challenge, status: "in_progress" });
-  };
-
-  // Timer abgeschlossen: Belohnungen vergeben
-  const handleTimerComplete = async () => {
-    if (!activeChallenge || !profile) return;
-    const ch = activeChallenge;
-
-    const { updatedProfile, coinsEarned } = await completeChallenge({
-      challenge: ch,
-      profile,
-      user,
-      today,
-    });
-
-    setProfile(updatedProfile);
-    setChallenges(prev => prev.map(c =>
-      c.id === ch.id ? { ...c, status: "completed", coin_reward: coinsEarned } : c
-    ));
-    setActiveChallenge(null);
-  };
-
-  const handleTimerClose = async () => {
-    // Timer abgebrochen: Status zurück auf pending
-    if (activeChallenge) {
-      await DailyChallengeRepo.update(activeChallenge.id, { status: "pending" });
-      setChallenges(prev => prev.map(c =>
-        c.id === activeChallenge.id ? { ...c, status: "pending" } : c
-      ));
-    }
-    setActiveChallenge(null);
-  };
-
-  // Reroll: eine zufällige pending-Challenge durch Template ersetzen
-  const handleReroll = async () => {
-    const maxRerolls = profile?.is_premium ? 3 : 2;
-    if ((profile?.rerolls_today || 0) >= maxRerolls) return;
-    setRerolling(true);
-
-    const pending = challenges.filter(c => c.status === "pending");
-    if (!pending.length) { setRerolling(false); return; }
-
-    const target = pending[Math.floor(Math.random() * pending.length)];
-    const templates = await ChallengeTemplateRepo.filter({ active: true });
-    const usedIds = new Set(challenges.map(c => c.template_id).filter(id => id && id !== "ai_generated"));
-    const available = templates.filter(t =>
-      !usedIds.has(t.id) && t.difficulty === target.difficulty
-    );
-
-    if (available.length > 0) {
-      const newT = available[Math.floor(Math.random() * available.length)];
-      const mult = { leicht: 1, mittel: 1.5, schwer: 2.2 }[newT.difficulty] || 1;
-      const updated = {
-        template_id: newT.id,
-        title: newT.title,
-        description: newT.description,
-        category: newT.category,
-        estimated_minutes: newT.estimated_minutes,
-        difficulty: newT.difficulty,
-        coin_reward: Math.round((newT.base_coin_reward || 10) * mult),
-        xp_reward: Math.round((newT.base_xp_reward || 15) * mult),
-      };
-      await DailyChallengeRepo.update(target.id, updated);
-      setChallenges(prev => prev.map(c => c.id === target.id ? { ...c, ...updated } : c));
-    }
-
-    await UserProfileRepo.update(profile.id, {
-      rerolls_today: (profile.rerolls_today || 0) + 1,
-    });
-    setProfile(p => ({ ...p, rerolls_today: (p.rerolls_today || 0) + 1 }));
-    setRerolling(false);
-  };
-
-  // Mehr Zeit: Budget erhöhen + Extra-Challenges generieren
-  const handleExtraTime = async (extraMinutes) => {
-    const newMinutes = todayMinutes + extraMinutes;
-    setTodayMinutes(newMinutes);
-    setExtraTimeOpen(false);
-    await UserProfileRepo.update(profile.id, { daily_minutes: newMinutes });
-
-    const extra = await generateExtraChallenges(user, profile, today, challenges, 2);
-    if (extra.length > 0) {
-      setChallenges(prev => [...prev, ...extra]);
-    }
-  };
-
-  // --- Render ---
-  if (loading || generating) {
+  if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] gap-3">
+      <div className="flex items-center justify-center min-h-[70vh]">
         <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
-        {generating && (
-          <p className="text-sm text-slate-400 animate-pulse">
-            ✨ Deine persönlichen Challenges werden erstellt…
-          </p>
-        )}
       </div>
     );
   }
 
-  const completed = challenges.filter(c => c.status === "completed").length;
-  const total = challenges.length;
-  const minutesUsed = challenges
-    .filter(c => c.status === "completed")
-    .reduce((s, c) => s + (c.estimated_minutes || 0), 0);
-  const maxRerolls = profile?.is_premium ? 3 : 2;
-  const rerollsLeft = maxRerolls - (profile?.rerolls_today || 0);
-
-  const byDiff = {
-    leicht: challenges.filter(c => c.difficulty === "leicht"),
-    mittel: challenges.filter(c => c.difficulty === "mittel"),
-    schwer: challenges.filter(c => c.difficulty === "schwer"),
-  };
+  const xpForLevel = (profile?.level || 1) * 500;
+  const currentXP = (profile?.total_xp || 0) % xpForLevel;
+  const xpPct = Math.min(100, Math.round((currentXP / xpForLevel) * 100));
 
   return (
-    <>
-      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
+    <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
 
-        {/* Begrüßung */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-          <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">
-            ⚔ {moment().format("dddd, D. MMMM")}
-          </p>
-          <h1 className="text-xl font-black text-foreground mt-1 leading-snug">
-            {profile?.display_name ? `Willkommen zurück, ${profile.display_name}!` : "Willkommen, Held! ⚔"}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">{greeting}</p>
-        </motion.div>
+      {/* Begrüßung */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+        <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">
+          ⚔ {moment().format("dddd, D. MMMM")}
+        </p>
+        <h1 className="text-xl font-black text-foreground mt-1 leading-snug">
+          {profile?.display_name ? `Willkommen zurück, ${profile.display_name}!` : "Willkommen! ⚔"}
+        </h1>
+        <p className="text-sm text-slate-500 mt-1">{greeting}</p>
+      </motion.div>
 
-        {/* Stats row */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-          className="grid grid-cols-4 gap-2"
-        >
-          <StatPill icon={Coins} value={(profile?.coin_balance || 0).toLocaleString()} label="Gold" color="amber" />
-          <StatPill icon={Flame} value={profile?.current_streak || 0} label="Streak" color="orange" />
-          <StatPill icon={Star} value={`Lv.${profile?.level || 1}`} label="Level" color="violet" />
-          <StatPill icon={Trophy} value={profile?.best_streak || 0} label="Rekord" color="emerald" />
-        </motion.div>
+      {/* Stats */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
+        className="grid grid-cols-4 gap-2"
+      >
+        <StatPill icon={Coins} value={(profile?.coin_balance || 0).toLocaleString()} label="Gold" color="amber" />
+        <StatPill icon={Flame} value={profile?.current_streak || 0} label="Streak" color="orange" />
+        <StatPill icon={Star} value={`Lv.${profile?.level || 1}`} label="Level" color="violet" />
+        <StatPill icon={Trophy} value={profile?.best_streak || 0} label="Rekord" color="emerald" />
+      </motion.div>
 
-        {/* Tagesfortschritt */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="bg-card rounded-2xl border border-white/5 shadow-sm p-4"
-        >
-          <DailyProgress
-            completed={completed}
-            total={total}
-            minutesUsed={minutesUsed}
-            minutesTotal={todayMinutes}
-          />
-        </motion.div>
-
-        {/* Quick-Action: Reroll + Mehr Zeit */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-          className="flex gap-2"
-        >
-          <button
-            onClick={handleReroll}
-            disabled={rerolling || rerollsLeft <= 0}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground bg-card border border-white/10 rounded-xl py-2.5 hover:border-violet-500/40 disabled:opacity-40 transition-all"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${rerolling ? "animate-spin" : ""}`} />
-            Neu würfeln ({rerollsLeft})
-          </button>
-          <div className="flex-1">
-            <ExtraTimeSheet
-              currentMinutes={todayMinutes}
-              onConfirm={handleExtraTime}
-              open={extraTimeOpen}
-              onToggle={() => setExtraTimeOpen(o => !o)}
-            />
-          </div>
-        </motion.div>
-
-        {/* Quests – kompakt, nur pending/in_progress */}
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-black text-foreground">⚔ Heutige Quests</h2>
-          <span className="text-xs text-muted-foreground">{completed}/{total} erledigt</span>
+      {/* XP Leiste */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}
+        className="bg-card border border-white/10 rounded-2xl p-4 space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-bold text-foreground flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-violet-400" /> Level {profile?.level || 1}
+          </span>
+          <span className="text-muted-foreground">{currentXP} / {xpForLevel} XP</span>
         </div>
+        <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+          <motion.div
+            initial={{ width: 0 }} animate={{ width: `${xpPct}%` }} transition={{ duration: 0.8, delay: 0.3 }}
+            className="h-full bg-gradient-to-r from-violet-500 to-indigo-400 rounded-full"
+          />
+        </div>
+        <p className="text-[10px] text-muted-foreground">
+          Noch {xpForLevel - currentXP} XP bis Level {(profile?.level || 1) + 1}
+        </p>
+      </motion.div>
 
-        {challenges.filter(c => c.status !== "completed").slice(0, 4).map((ch, i) => (
-          <ChallengeCard key={ch.id} challenge={ch} onStart={handleStart} index={i} />
-        ))}
-
-        {challenges.filter(c => c.status !== "completed").length === 0 && completed > 0 && (
-          <div className="text-center py-10 space-y-2">
-            <Trophy className="w-10 h-10 text-amber-400 mx-auto" />
-            <p className="text-sm font-bold text-foreground">Alle Quests erledigt! 🎉</p>
-            <p className="text-xs text-muted-foreground">Fantastische Leistung für heute.</p>
-          </div>
-        )}
-
-        {challenges.length === 0 && (
-          <div className="text-center py-12 space-y-2">
-            <Sparkles className="w-10 h-10 text-slate-500 mx-auto" />
-            <p className="text-sm text-muted-foreground">Noch keine Challenges verfügbar.</p>
-          </div>
-        )}
-      </div>
-
-      {/* Timer Modal */}
-      {activeChallenge && (
-        <TimerModal
-          challenge={activeChallenge}
-          streak={profile?.current_streak || 0}
-          onComplete={handleTimerComplete}
-          onClose={handleTimerClose}
-        />
+      {/* Heutige Quests – nur Zusammenfassung */}
+      {todayStats.total > 0 && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+          <Link to={createPageUrl("Coach")}
+            className="flex items-center justify-between bg-card border border-white/10 rounded-2xl p-4 hover:border-violet-500/40 transition-all group">
+            <div>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Heutige Quests</p>
+              <p className="text-lg font-black text-foreground">
+                {todayStats.completed} / {todayStats.total} erledigt
+              </p>
+              {todayStats.completed === todayStats.total && (
+                <p className="text-xs text-emerald-400 mt-0.5">🎉 Alle geschafft!</p>
+              )}
+            </div>
+            <div className="flex flex-col items-end gap-2">
+              <div className="w-14 h-14 relative">
+                <svg viewBox="0 0 48 48" className="w-full h-full -rotate-90">
+                  <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" className="text-white/10" />
+                  <circle
+                    cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4"
+                    strokeDasharray={`${todayStats.total > 0 ? (todayStats.completed / todayStats.total) * 125.6 : 0} 125.6`}
+                    strokeLinecap="round"
+                    className="text-violet-500 transition-all duration-700"
+                  />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-foreground">
+                  {todayStats.total > 0 ? Math.round((todayStats.completed / todayStats.total) * 100) : 0}%
+                </span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-violet-400 transition-colors" />
+            </div>
+          </Link>
+        </motion.div>
       )}
-    </>
+
+      {/* Coach CTA */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+        <Link to={createPageUrl("Coach")}
+          className="flex items-center gap-4 bg-gradient-to-r from-violet-600/20 to-indigo-600/20 border border-violet-500/30 rounded-2xl p-4 hover:border-violet-500/60 transition-all group">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-violet-900/30">
+            <Sparkles className="w-6 h-6 text-white" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-black text-foreground">KI-Coach</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Personalisierte Quests für dich</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-violet-400 transition-colors" />
+        </Link>
+      </motion.div>
+
+      {/* Interessen-Kategorien */}
+      {(profile?.goals || []).length > 0 && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+          className="bg-card border border-white/10 rounded-2xl p-4 space-y-3">
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Deine Bereiche</p>
+          <div className="flex flex-wrap gap-2">
+            {profile.goals.map(g => (
+              <span key={g}
+                className="flex items-center gap-1.5 text-xs font-semibold bg-white/5 border border-white/10 px-3 py-1.5 rounded-full text-foreground">
+                {CATEGORY_EMOJI[g] || "🎯"} {g}
+              </span>
+            ))}
+          </div>
+        </motion.div>
+      )}
+    </div>
   );
 }
