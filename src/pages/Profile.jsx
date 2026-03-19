@@ -252,7 +252,7 @@ export default function Profile() {
             Datenschutz · Nutzungsbedingungen · Impressum
           </p>
           <button
-            onClick={() => base44.auth.logout()}
+            onClick={() => base44.auth.logout("/")}
             className="w-full py-3.5 rounded-2xl text-sm font-semibold text-red-400 hover:bg-red-950/30 border border-transparent hover:border-red-900/40 transition-all flex items-center justify-center gap-2"
           >
             <LogOut className="w-4 h-4" /> Abmelden
