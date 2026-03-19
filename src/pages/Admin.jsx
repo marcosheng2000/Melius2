@@ -249,7 +249,8 @@ export default function Admin() {
         </div>
 
         {/* Toolbar */}
-        <div className="flex items-center justify-between">
+        {tab === "user_quests" && null}
+        <div className={`flex items-center justify-between ${tab === "user_quests" ? "hidden" : ""}`}>
           <p className="text-sm text-slate-400">{items.length} Einträge</p>
           <button
             onClick={() => { setEditingItem(null); setDrawerOpen(true); }}
