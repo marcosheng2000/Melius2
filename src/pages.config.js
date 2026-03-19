@@ -50,7 +50,6 @@
 import Admin from './pages/Admin';
 import Challenges from './pages/Challenges';
 import Planner from './pages/Planner';
-import Community from './pages/Community';
 import Coupons from './pages/Coupons';
 import Home from './pages/Home';
 import Landing from './pages/Landing';
@@ -69,7 +68,6 @@ export const PAGES = {
     "Admin": Admin,
     "Challenges": Challenges,
     "Planner": Planner,
-    "Community": Community,
     "Coupons": Coupons,
     "Home": Home,
     "Landing": Landing,
