@@ -80,6 +80,7 @@ export const PAGES = {
     "Shop": Shop,
     "SkillTree": SkillTree,
     "Wallet": Wallet,
+    "Stats": Stats,
 }
 
 export const pagesConfig = {
