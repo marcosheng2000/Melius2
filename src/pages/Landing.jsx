@@ -16,7 +16,7 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "rgb(248 247 255)" }}>
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Nav */}
       <header className="px-6 py-5 flex items-center justify-between max-w-5xl mx-auto w-full">
         <div className="flex items-center gap-2.5">

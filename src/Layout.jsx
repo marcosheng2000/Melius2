@@ -37,7 +37,7 @@ export default function Layout({ children, currentPageName }) {
   const hideNav = ["Onboarding"].includes(currentPageName);
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "rgb(248 247 255)" }}>
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Top Bar */}
       {!hideNav && (
         <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-100/80">
