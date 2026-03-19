@@ -194,8 +194,8 @@ export default function TimerModal({ challenge, streak = 0, onComplete, onClose 
 
   return (
     <AnimatePresence>
-      {/* Backdrop */}
       <motion.div
+        key="backdrop"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
