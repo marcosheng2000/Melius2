@@ -104,31 +104,48 @@ export default function Layout({ children, currentPageName }) {
             className="bg-background/90 backdrop-blur-xl border-t border-white/5"
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
-            <div className="flex items-stretch justify-around max-w-lg mx-auto px-2 h-16">
+            <div className="flex items-end justify-around max-w-lg mx-auto px-2 h-16">
               {navItems.map((item) => {
                 const isActive = currentPageName === item.page;
+                if (item.isCenter) {
+                  return (
+                    <Link
+                      key={item.page}
+                      to={createPageUrl(item.page)}
+                      className="flex flex-col items-center justify-end gap-1 flex-1 relative pb-2"
+                    >
+                      {/* Elevated center button */}
+                      <div className={`absolute -top-5 w-14 h-14 rounded-full flex items-center justify-center shadow-xl transition-all ${
+                        isActive
+                          ? "bg-violet-500 shadow-violet-500/40"
+                          : "bg-gradient-to-br from-violet-600 to-indigo-700 shadow-violet-900/40"
+                      }`}>
+                        <item.icon className="w-6 h-6 text-white" strokeWidth={2} />
+                      </div>
+                      <span className={`text-[10px] font-medium mt-1 transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}>
+                        {item.name}
+                      </span>
+                    </Link>
+                  );
+                }
                 return (
                   <Link
                     key={item.page}
                     to={createPageUrl(item.page)}
-                    className="flex flex-col items-center justify-center gap-1 flex-1 relative"
+                    className="flex flex-col items-center justify-center gap-1 flex-1 relative pb-1"
                   >
                     {isActive && (
-                      <span className="absolute top-2 w-6 h-0.5 rounded-full bg-violet-500" />
+                      <span className="absolute top-1 w-5 h-0.5 rounded-full bg-violet-500" />
                     )}
-                    <item.icon
-                      className={`w-5 h-5 transition-colors ${
-                        isActive
-                          ? "text-violet-400"
-                          : "text-slate-500"
-                      }`}
-                      strokeWidth={isActive ? 2.5 : 1.75}
-                    />
-                    <span
-                      className={`text-[10px] font-medium transition-colors ${
-                        isActive ? "text-violet-400" : "text-slate-500"
-                      }`}
-                    >
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+                      isActive ? "bg-violet-500/15" : ""
+                    }`}>
+                      <item.icon
+                        className={`w-5 h-5 transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}
+                        strokeWidth={isActive ? 2.5 : 1.75}
+                      />
+                    </div>
+                    <span className={`text-[10px] font-medium transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}>
                       {item.name}
                     </span>
                   </Link>
