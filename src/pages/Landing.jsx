@@ -56,6 +56,7 @@ export default function Landing() {
             <Flame className="w-5 h-5 text-white" />
           </div>
           <span className="font-black text-foreground text-lg tracking-tight">Melius</span>
+
         </div>
         <button
           onClick={handleStart}
