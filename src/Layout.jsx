@@ -51,7 +51,7 @@ export default function Layout({ children, currentPageName }) {
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-sm">
                 <Flame className="w-4 h-4 text-white" strokeWidth={2.5} />
               </div>
-              <span className="font-bold text-[15px] tracking-tight text-foreground">ChallengeUp</span>
+              <span className="font-bold text-[15px] tracking-tight text-foreground">Melius</span>
             </Link>
 
             {/* Right side stats */}
