@@ -21,6 +21,21 @@ export const PULL_COSTS = {
   multi:  900,   // 10 Ziehungen (10% Rabatt)
 };
 
+// Erstattung bei Duplikat (Coins)
+export const DUPLICATE_REFUND = {
+  common: 20,
+  uncommon: 40,
+  rare: 70,
+  epic: 130,
+  legendary: 250,
+};
+
+// Bond-XP Schwellen für Evolution (Stufe 1→2, 2→3)
+export const BOND_XP_TO_EVOLVE = {
+  1: 5,   // 5 Quests für Stage 1→2
+  2: 15,  // 15 weitere Quests für Stage 2→3
+};
+
 // Alle Charaktere (Evolution-Ketten)
 export const CHARACTERS = [
 
