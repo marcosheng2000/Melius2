@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
 import auth from "@/services/auth";
-import { Flame, Coins, Star, Trophy, Sparkles, ChevronRight, Zap } from "lucide-react";
+import { Flame, Coins, Star, Trophy, Sparkles, ChevronRight, Zap, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
 import moment from "moment";
 import "moment/locale/de";
