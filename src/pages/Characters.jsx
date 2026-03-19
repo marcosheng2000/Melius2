@@ -150,7 +150,7 @@ export default function Characters() {
                 const alreadyOwned = ownedIds.has(c.id);
                 return (
                   <div key={c.id} className={`flex items-center gap-3 p-2 rounded-xl border ${r.border} ${r.bg} ${unlocked ? "" : "opacity-50"}`}>
-                    <span className="text-2xl">{c.art.split("").slice(0, 2).join("")}</span>
+                    {c.image ? <img src={c.image} alt={c.name} className="w-10 h-10 object-contain" /> : <span className="text-2xl">❓</span>}
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-black ${r.color}`}>{c.name}</p>
                       <p className="text-[10px] text-muted-foreground">Ab Level {c.levelUnlock}</p>
@@ -190,7 +190,7 @@ export default function Characters() {
                     <motion.div key={oc.id}
                       initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
                       className={`${r.bg} border ${r.border} rounded-2xl p-3 text-center space-y-1.5 shadow-lg ${r.glow}`}>
-                      <p className="text-3xl leading-none">{char.art.split("").slice(0, 3).join("")}</p>
+                      {char.image ? <img src={char.image} alt={char.name} className="w-16 h-16 object-contain mx-auto" /> : <p className="text-3xl leading-none">❓</p>}
                       <p className="text-[11px] font-black text-foreground leading-tight">{char.name}</p>
                       <p className={`text-[9px] font-bold ${r.color}`}>{r.label}</p>
                       <div className="flex justify-center gap-0.5">
@@ -254,7 +254,7 @@ export default function Characters() {
                       {char.rarity === "legendary" && (
                         <div className="absolute -top-1 -right-1 bg-amber-400 text-black text-[8px] font-black px-1.5 py-0.5 rounded-full">LEGEND</div>
                       )}
-                      <p className="text-3xl leading-none">{char.art.split("").slice(0, 3).join("")}</p>
+                      {char.image ? <img src={char.image} alt={char.name} className="w-16 h-16 object-contain mx-auto" /> : <p className="text-3xl leading-none">❓</p>}
                       <p className="text-[11px] font-black text-foreground">{char.name}</p>
                       <p className={`text-[9px] font-bold ${r.color}`}>{r.label}</p>
                     </motion.div>
