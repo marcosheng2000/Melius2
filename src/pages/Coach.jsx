@@ -113,15 +113,22 @@ export default function Coach() {
       c.id === activeChallenge.id ? { ...c, status: "completed", coin_reward: coinsEarned } : c
     ));
     setActiveChallenge(null);
+    setTimerOpen(false);
   };
 
-  // Timer schließen = Quest wird auf "pending" zurückgesetzt, kein anderes Quest kann gestartet werden
-  const handleTimerClose = async () => {
+  // Timer minimieren – Quest bleibt aktiv, kein anderes Quest kann gestartet werden
+  const handleTimerMinimize = () => {
+    setTimerOpen(false);
+  };
+
+  // Quest abbrechen – Quest zurück auf pending, activeChallenge leeren
+  const handleTimerAbort = async () => {
     if (activeChallenge) {
       await DailyChallengeRepo.update(activeChallenge.id, { status: "pending" });
       setTodayQuests(prev => prev.map(c => c.id === activeChallenge.id ? { ...c, status: "pending" } : c));
     }
     setActiveChallenge(null);
+    setTimerOpen(false);
   };
 
   if (loading) {
