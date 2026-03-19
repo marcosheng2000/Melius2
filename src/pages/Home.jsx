@@ -219,10 +219,10 @@ export default function Home() {
           <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest">
             {moment().format("dddd, D. MMMM")}
           </p>
-          <h1 className="text-xl font-bold text-slate-800 mt-1 leading-snug">
+          <h1 className="text-xl font-bold text-foreground mt-1 leading-snug">
             {profile?.display_name ? `Hallo, ${profile.display_name} 👋` : "Guten Tag 👋"}
           </h1>
-          <p className="text-sm text-slate-400 mt-1">{greeting}</p>
+          <p className="text-sm text-slate-500 mt-1">{greeting}</p>
         </motion.div>
 
         {/* Stats */}
@@ -239,7 +239,7 @@ export default function Home() {
         {/* Fortschritt */}
         <motion.div
           initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4"
+          className="bg-card rounded-2xl border border-white/5 shadow-sm p-4"
         >
           <DailyProgress
             completed={completed}
@@ -261,7 +261,7 @@ export default function Home() {
 
         {/* Challenges Header */}
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-800">Heutige Challenges</h2>
+          <h2 className="text-base font-bold text-foreground">Heutige Challenges</h2>
           <button
             onClick={handleReroll}
             disabled={rerolling || rerollsLeft <= 0}
