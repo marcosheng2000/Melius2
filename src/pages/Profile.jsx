@@ -135,22 +135,35 @@ export default function Profile() {
       </div>
 
       {/* Goals */}
-      {profile?.goals?.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Meine Ziele</p>
-          <div className="flex flex-wrap gap-2">
-            {profile.goals.map(g => {
-              const icons = { fitness: Dumbbell, lernen: BookOpen, achtsamkeit: Brain, produktivitaet: Briefcase, soziales: Users };
-              const Icon = icons[g] || Star;
-              return (
-                <span key={g} className="flex items-center gap-1.5 text-xs font-semibold bg-violet-50 text-violet-600 px-3 py-1.5 rounded-full">
-                  <Icon className="w-3.5 h-3.5" /> {g.charAt(0).toUpperCase() + g.slice(1)}
-                </span>
-              );
-            })}
-          </div>
+      <div className="bg-card border border-white/10 rounded-2xl p-4">
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Meine Kategorien</p>
+          <button
+            onClick={() => setShowCatModal(true)}
+            className="flex items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" /> Bearbeiten
+          </button>
         </div>
-      )}
+        <div className="flex flex-wrap gap-2">
+          {(profile?.goals || []).map(g => {
+            const cat = ALL_CATEGORIES_MAP[g];
+            return (
+              <span key={g} className="flex items-center gap-1.5 text-xs font-semibold bg-violet-950/50 text-violet-300 border border-violet-700/30 px-3 py-1.5 rounded-full">
+                {cat?.emoji} {cat?.label || g}
+              </span>
+            );
+          })}
+          {(!profile?.goals || profile.goals.length === 0) && (
+            <button
+              onClick={() => setShowCatModal(true)}
+              className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground border border-dashed border-white/20 px-3 py-1.5 rounded-full hover:border-violet-500/50 transition-colors"
+            >
+              <Plus className="w-3 h-3" /> Kategorien hinzufügen
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Menu */}
       <div className="space-y-2">
