@@ -102,7 +102,7 @@ export default function Coach() {
 
   const handleTimerComplete = async () => {
     if (!activeChallenge || !profile) return;
-    const { updatedProfile, coinsEarned } = await completeChallenge({
+    const { updatedProfile, coinsEarned, levelRewards, newLevel, oldLevel } = await completeChallenge({
       challenge: activeChallenge,
       profile,
       user,
@@ -114,6 +114,19 @@ export default function Coach() {
     ));
     setActiveChallenge(null);
     setTimerOpen(false);
+
+    // Level-Up Toasts
+    if (levelRewards && levelRewards.length > 0) {
+      setTimeout(() => {
+        toast.success(`🎉 Level Up! Du bist jetzt Level ${newLevel}!`, { duration: 4000 });
+        levelRewards.forEach((r, i) => {
+          setTimeout(() => {
+            if (r.type === "coins") toast.success(`💰 Level-Belohnung: +${r.amount} Coins!`, { duration: 3000 });
+            if (r.type === "character") toast.success(`🐾 Neuer Charakter freigeschaltet: ${r.name}!`, { duration: 4000 });
+          }, (i + 1) * 800);
+        });
+      }, 500);
+    }
   };
 
   // Timer minimieren – Quest bleibt aktiv, kein anderes Quest kann gestartet werden
