@@ -24,13 +24,16 @@ const CAT_EMOJIS = {
   persoenliche_ziele: "🧭",
 };
 
+const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+
 export default function Planner() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [planned, setPlanned] = useState([]);
   const [templates, setTemplates] = useState([]);
-  const [weekStart, setWeekStart] = useState(moment().startOf("isoWeek"));
-  const [addingFor, setAddingFor] = useState(null); // date string
+  const [currentMonth, setCurrentMonth] = useState(moment().startOf("month"));
+  const [selectedDate, setSelectedDate] = useState(moment().format("YYYY-MM-DD"));
+  const [addingFor, setAddingFor] = useState(null);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -42,17 +45,13 @@ export default function Planner() {
     const profiles = await UserProfileRepo.filter({ created_by: u.email });
     if (profiles.length > 0) setProfile(profiles[0]);
     const [p, t] = await Promise.all([
-      base44.entities.PlannedChallenge.filter({ user_email: u.email }, "-planned_date", 100),
+      base44.entities.PlannedChallenge.filter({ user_email: u.email }, "-planned_date", 200),
       ChallengeTemplateRepo.filter({ active: true }),
     ]);
     setPlanned(p);
     setTemplates(t);
     setLoading(false);
   };
-
-  const weekDays = Array.from({ length: 7 }, (_, i) =>
-    moment(weekStart).add(i, "days")
-  );
 
   const addPlan = async (template, date) => {
     if (!user) return;
@@ -83,9 +82,24 @@ export default function Planner() {
   const filteredTemplates = templates.filter(t => {
     const goals = profile?.goals || [];
     const matchesGoal = goals.length === 0 || goals.includes(t.category);
-    const matchesSearch = search.trim() === "" || t.title.toLowerCase().includes(search.toLowerCase()) || t.category.includes(search.toLowerCase());
+    const matchesSearch = search.trim() === "" || t.title.toLowerCase().includes(search.toLowerCase());
     return matchesGoal && matchesSearch;
   });
+
+  // Kalender-Berechnung
+  const monthStart = moment(currentMonth).startOf("month");
+  const monthEnd = moment(currentMonth).endOf("month");
+  const startPad = (monthStart.isoWeekday() - 1 + 7) % 7; // Mo=0
+  const daysInMonth = monthEnd.date();
+  const totalCells = Math.ceil((startPad + daysInMonth) / 7) * 7;
+  const cells = Array.from({ length: totalCells }, (_, i) => {
+    const dayNum = i - startPad + 1;
+    if (dayNum < 1 || dayNum > daysInMonth) return null;
+    return moment(currentMonth).date(dayNum).format("YYYY-MM-DD");
+  });
+
+  const todayStr = moment().format("YYYY-MM-DD");
+  const selectedDayPlanned = planned.filter(p => p.planned_date === selectedDate);
 
   if (loading) {
     return (
@@ -100,112 +114,136 @@ export default function Planner() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest">Wochenplan</p>
+          <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest">Monatsplan</p>
           <h1 className="text-2xl font-bold text-foreground mt-1">Kalender</h1>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setWeekStart(prev => moment(prev).subtract(1, "week"))}
+          <button onClick={() => setCurrentMonth(m => moment(m).subtract(1, "month").startOf("month"))}
             className="w-8 h-8 rounded-full bg-card border border-white/10 flex items-center justify-center hover:border-violet-500/40 transition-colors">
             <ChevronLeft className="w-4 h-4 text-muted-foreground" />
           </button>
-          <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
-            {weekStart.format("D. MMM")} – {moment(weekStart).add(6, "days").format("D. MMM")}
+          <span className="text-sm font-bold text-foreground min-w-[100px] text-center">
+            {currentMonth.format("MMMM YYYY")}
           </span>
-          <button onClick={() => setWeekStart(prev => moment(prev).add(1, "week"))}
+          <button onClick={() => setCurrentMonth(m => moment(m).add(1, "month").startOf("month"))}
             className="w-8 h-8 rounded-full bg-card border border-white/10 flex items-center justify-center hover:border-violet-500/40 transition-colors">
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </button>
         </div>
       </div>
 
-      {/* Week Grid */}
-      <div className="space-y-3">
-        {weekDays.map(day => {
-          const dateStr = day.format("YYYY-MM-DD");
-          const isToday = dateStr === moment().format("YYYY-MM-DD");
-          const dayPlanned = planned.filter(p => p.planned_date === dateStr);
+      {/* Monatskalender */}
+      <div className="bg-card border border-white/10 rounded-2xl p-4">
+        {/* Wochentag-Header */}
+        <div className="grid grid-cols-7 mb-2">
+          {WEEKDAYS.map(d => (
+            <div key={d} className="text-center text-[10px] font-bold text-muted-foreground py-1">{d}</div>
+          ))}
+        </div>
+        {/* Tage */}
+        <div className="grid grid-cols-7 gap-0.5">
+          {cells.map((dateStr, idx) => {
+            if (!dateStr) return <div key={idx} />;
+            const isToday = dateStr === todayStr;
+            const isSelected = dateStr === selectedDate;
+            const hasPlan = planned.some(p => p.planned_date === dateStr);
+            const dayNum = moment(dateStr).date();
 
-          return (
-            <div key={dateStr} className={`rounded-2xl border p-3 ${isToday ? "border-violet-500/50 bg-violet-500/5" : "border-white/10 bg-card"}`}>
-              {/* Day header */}
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  {isToday && <span className="w-2 h-2 rounded-full bg-violet-500" />}
-                  <span className={`text-sm font-bold ${isToday ? "text-violet-400" : "text-foreground"}`}>
-                    {day.format("dddd")}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{day.format("D. MMM")}</span>
+            return (
+              <button
+                key={dateStr}
+                onClick={() => setSelectedDate(dateStr)}
+                className={`relative aspect-square flex flex-col items-center justify-center rounded-xl transition-all text-sm font-semibold
+                  ${isSelected ? "bg-violet-500 text-white shadow-lg shadow-violet-900/40" :
+                    isToday ? "bg-violet-500/20 text-violet-300 border border-violet-500/40" :
+                    "hover:bg-white/8 text-foreground"}`}
+              >
+                {dayNum}
+                {hasPlan && !isSelected && (
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-violet-400" />
+                )}
+                {hasPlan && isSelected && (
+                  <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Ausgewählter Tag */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-black text-foreground">
+            {moment(selectedDate).format("dddd, D. MMMM")}
+            {selectedDate === todayStr && <span className="ml-2 text-xs text-violet-400 font-semibold">Heute</span>}
+          </h2>
+          <button
+            onClick={() => setAddingFor(addingFor === selectedDate ? null : selectedDate)}
+            className="flex items-center gap-1.5 text-xs font-bold text-violet-400 bg-violet-500/10 border border-violet-500/30 px-3 py-1.5 rounded-xl hover:bg-violet-500/20 transition-colors"
+          >
+            {addingFor === selectedDate ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+            {addingFor === selectedDate ? "Schließen" : "Quest hinzufügen"}
+          </button>
+        </div>
+
+        {/* Quest-Picker */}
+        <AnimatePresence>
+          {addingFor === selectedDate && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="bg-card border border-violet-500/20 rounded-2xl p-3 space-y-2">
+                <input
+                  type="text" placeholder="Challenge suchen…" value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className="w-full text-xs bg-background border border-white/10 rounded-xl px-3 py-2 text-foreground placeholder:text-muted-foreground outline-none focus:border-violet-500/50"
+                  autoFocus
+                />
+                <div className="max-h-48 overflow-y-auto space-y-1 no-scrollbar">
+                  {filteredTemplates.slice(0, 20).map(t => (
+                    <button key={t.id} onClick={() => addPlan(t, selectedDate)}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-background border border-white/10 hover:border-violet-500/40 transition-colors text-left">
+                      <span className="text-sm">{CAT_EMOJIS[t.category] || "⚡"}</span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">{t.title}</p>
+                        <p className="text-[10px] text-muted-foreground">{t.estimated_minutes}min · {t.difficulty}</p>
+                      </div>
+                      <Plus className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                    </button>
+                  ))}
+                  {filteredTemplates.length === 0 && (
+                    <p className="text-xs text-muted-foreground text-center py-3">Keine Challenges gefunden</p>
+                  )}
                 </div>
-                <button
-                  onClick={() => setAddingFor(addingFor === dateStr ? null : dateStr)}
-                  className="w-6 h-6 rounded-full bg-violet-500/20 flex items-center justify-center hover:bg-violet-500/40 transition-colors"
-                >
-                  {addingFor === dateStr ? <X className="w-3 h-3 text-violet-400" /> : <Plus className="w-3 h-3 text-violet-400" />}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Geplante Quests für diesen Tag */}
+        {selectedDayPlanned.length > 0 ? (
+          <div className="space-y-2">
+            {selectedDayPlanned.map(p => (
+              <div key={p.id}
+                className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs ${DIFF_COLORS[p.difficulty] || "bg-white/5 border-white/10 text-foreground"}`}>
+                <span>{CAT_EMOJIS[p.category] || "⚡"}</span>
+                <span className="flex-1 font-semibold truncate">{p.title}</span>
+                <span className="text-[10px] opacity-70">{p.estimated_minutes}min</span>
+                <button onClick={() => removePlan(p.id)} className="opacity-50 hover:opacity-100 transition-opacity ml-1">
+                  <Trash2 className="w-3 h-3" />
                 </button>
               </div>
-
-              {/* Planned items */}
-              {dayPlanned.length > 0 && (
-                <div className="space-y-1.5 mb-2">
-                  {dayPlanned.map(p => (
-                    <div key={p.id} className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs ${DIFF_COLORS[p.difficulty] || "bg-white/5 border-white/10 text-foreground"}`}>
-                      <span>{CAT_EMOJIS[p.category] || "⚡"}</span>
-                      <span className="flex-1 font-medium truncate">{p.title}</span>
-                      <span className="text-[10px] opacity-70">{p.estimated_minutes}min</span>
-                      <button onClick={() => removePlan(p.id)} className="opacity-50 hover:opacity-100 transition-opacity">
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {dayPlanned.length === 0 && addingFor !== dateStr && (
-                <p className="text-xs text-muted-foreground/50 italic">Noch nichts geplant</p>
-              )}
-
-              {/* Template picker */}
-              <AnimatePresence>
-                {addingFor === dateStr && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <input
-                      type="text"
-                      placeholder="Challenge suchen…"
-                      value={search}
-                      onChange={e => setSearch(e.target.value)}
-                      className="w-full text-xs bg-background border border-white/10 rounded-xl px-3 py-2 text-foreground placeholder:text-muted-foreground outline-none focus:border-violet-500/50 mb-2 mt-1"
-                      autoFocus
-                    />
-                    <div className="max-h-48 overflow-y-auto space-y-1 no-scrollbar">
-                      {filteredTemplates.slice(0, 20).map(t => (
-                        <button
-                          key={t.id}
-                          onClick={() => addPlan(t, dateStr)}
-                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-background border border-white/10 hover:border-violet-500/40 transition-colors text-left"
-                        >
-                          <span className="text-sm">{CAT_EMOJIS[t.category] || "⚡"}</span>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-foreground truncate">{t.title}</p>
-                            <p className="text-[10px] text-muted-foreground">{t.estimated_minutes}min · {t.difficulty}</p>
-                          </div>
-                          <Plus className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-                        </button>
-                      ))}
-                      {filteredTemplates.length === 0 && (
-                        <p className="text-xs text-muted-foreground text-center py-3">Keine Challenges gefunden</p>
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        ) : (
+          addingFor !== selectedDate && (
+            <p className="text-xs text-muted-foreground/60 italic text-center py-4">
+              Noch keine Quests für diesen Tag
+            </p>
+          )
+        )}
       </div>
     </div>
   );
