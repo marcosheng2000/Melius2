@@ -1,130 +1,147 @@
-# Migration Guide – Base44 → Eigener Stack
+# Melius – Migration Guide
 
-## Überblick
+Dieses Dokument beschreibt, wie die App von Base44 auf eine eigene Infrastruktur migriert werden kann.
+**Alle Abstraktionsschichten sind bereits implementiert** – es müssen nur die Provider-Variablen in `services/config.js` geändert werden.
 
-Der Code ist in eine **Service-Schicht** aufgeteilt. Beim Migrieren musst du
-**nur die 4 Dateien in `services/`** austauschen — der Rest des Codes bleibt unverändert.
+---
+
+## Übersicht der Abstraktionsschichten
+
+| Datei               | Zuständigkeit         | Aktueller Provider | Migrations-Provider          |
+|---------------------|-----------------------|--------------------|------------------------------|
+| `services/config.js`| Zentrale Konfiguration| –                  | –                            |
+| `services/db.js`    | Datenbankzugriffe     | Base44 Entities    | Custom REST / Supabase        |
+| `services/ai.js`    | KI / LLM-Aufrufe      | Base44 InvokeLLM   | **Gemini AI** / OpenAI        |
+| `services/auth.js`  | Authentifizierung     | Base44 Auth        | Supabase / Firebase / Custom  |
+
+---
+
+## Schritt 1 – Eigenes Backend
+
+### 1a. Konfiguration
+
+```js
+// services/config.js
+export const API_PROVIDER = "custom";
+export const API_BASE_URL = "https://api.melius-app.de/v1";
+```
+
+### 1b. REST-Endpunkte (dein Backend muss diese bereitstellen)
 
 ```
-services/
-  db.js        ← Datenbank-Zugriff (Entities / CRUD)
-  auth.js      ← Authentifizierung
-  ai.js        ← KI / LLM-Calls
-  functions.js ← Backend-Funktionen
+GET    /{entity}           → Liste aller Records (Query: sort, limit, ...filter)
+GET    /{entity}/:id       → Einzelner Record
+POST   /{entity}           → Erstellen
+POST   /{entity}/bulk      → Bulk-Erstellen
+PATCH  /{entity}/:id       → Update
+DELETE /{entity}/:id       → Löschen
+```
+
+**Entities:**
+- userprofile, dailychallenge, challengetemplate, transaction
+- inventory, product, order, coupon, usercoupon
+- virtualitem, skillnode, skillprogress, plannedchallenge
+- message, friendship
+
+**Automatische Felder (jede Entity):**
+- `id` (UUID), `created_date`, `updated_date`, `created_by` (email)
+
+---
+
+## Schritt 2 – Gemini AI aktivieren
+
+### 2a. Konfiguration
+
+```js
+// services/config.js
+export const AI_PROVIDER   = "gemini";
+export const GEMINI_MODEL  = "gemini-2.0-flash";
+export const AI_ENDPOINT   = "https://api.melius-app.de/v1/ai/invoke";
+```
+
+### 2b. Backend-Endpunkt `/ai/invoke`
+
+Dein Server ruft Gemini auf und proxied den Request:
+
+```js
+// Beispiel (Node.js / Deno)
+POST /ai/invoke
+Body: {
+  prompt: string,
+  response_json_schema?: object,   // optional, für JSON-Output
+  web_search?: boolean,
+  model?: string                   // z.B. "gemini-2.0-flash"
+}
+Response: { result: string | object }
+```
+
+**Gemini API Call (Server-seitig):**
+```js
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+const genai = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genai.getGenerativeModel({ model: body.model || "gemini-2.0-flash" });
+
+// Mit JSON-Output:
+const result = await model.generateContent({
+  contents: [{ role: "user", parts: [{ text: body.prompt }] }],
+  generationConfig: body.response_json_schema
+    ? { responseMimeType: "application/json", responseSchema: body.response_json_schema }
+    : {},
+});
+return { result: body.response_json_schema ? JSON.parse(result.response.text()) : result.response.text() };
 ```
 
 ---
 
-## Schritt 1 – Datenbank migrieren (`services/db.js`)
+## Schritt 3 – Auth migrieren
 
-**Ziel-Stack: Supabase**
+### Option A: Supabase
 
 ```js
-// services/db.js – Supabase-Version
+// services/config.js
+export const AUTH_PROVIDER = "supabase";
+```
+
+Dann `api/supabaseClient.js` anlegen:
+```js
 import { createClient } from "@supabase/supabase-js";
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-function makeRepo(tableName) {
-  return {
-    list:       (sort, limit) => supabase.from(tableName).select("*").order(sort).limit(limit).then(r => r.data),
-    filter:     (query) => { let q = supabase.from(tableName).select("*"); Object.entries(query).forEach(([k,v]) => q = q.eq(k, v)); return q.then(r => r.data); },
-    get:        (id) => supabase.from(tableName).select("*").eq("id", id).single().then(r => r.data),
-    create:     (data) => supabase.from(tableName).insert(data).select().single().then(r => r.data),
-    bulkCreate: (items) => supabase.from(tableName).insert(items).select().then(r => r.data),
-    update:     (id, data) => supabase.from(tableName).update(data).eq("id", id).then(r => r.data),
-    delete:     (id) => supabase.from(tableName).delete().eq("id", id),
-    subscribe:  (cb) => { /* Supabase Realtime */ },
-  };
-}
-
-export const UserProfileRepo    = makeRepo("user_profiles");
-export const DailyChallengeRepo = makeRepo("daily_challenges");
-// ... etc.
+export const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY
+);
 ```
 
----
-
-## Schritt 2 – Auth migrieren (`services/auth.js`)
-
-**Ziel-Stack: Supabase Auth**
+### Option B: Eigenes JWT
 
 ```js
-// services/auth.js – Supabase Auth Version
-import { supabase } from "./supabaseClient";
+export const AUTH_PROVIDER = "custom";
+export const API_BASE_URL  = "https://api.melius-app.de/v1";
+```
 
-const auth = {
-  me: async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    return user;
-  },
-  isAuthenticated: async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    return !!session;
-  },
-  updateMe: (data) => supabase.auth.updateUser({ data }),
-  logout: (redirectUrl) => supabase.auth.signOut().then(() => { if (redirectUrl) window.location.href = redirectUrl; }),
-  redirectToLogin: (nextUrl) => { window.location.href = `/login?next=${encodeURIComponent(nextUrl)}`; },
-};
-
-export default auth;
+Dein Backend braucht:
+```
+POST   /auth/login       → { token: string, user: object }
+GET    /auth/me          → { id, email, full_name, role }
+PATCH  /auth/me          → Update user
+POST   /auth/logout      → Session invalidieren
 ```
 
 ---
 
-## Schritt 3 – KI migrieren (`services/ai.js`)
+## Umgebungsvariablen (.env)
 
-**Ziel-Stack: OpenAI direkt**
-
-```js
-// services/ai.js – OpenAI Version
-export async function invokeLLM({ prompt, responseJsonSchema, webSearch }) {
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_KEY}` },
-    body: JSON.stringify({
-      model: "gpt-4o-mini",
-      messages: [{ role: "user", content: prompt }],
-      response_format: responseJsonSchema ? { type: "json_object" } : undefined,
-    }),
-  });
-  const json = await res.json();
-  const content = json.choices[0].message.content;
-  return responseJsonSchema ? JSON.parse(content) : content;
-}
+```env
+VITE_API_BASE_URL=https://api.melius-app.de/v1
+VITE_AI_ENDPOINT=https://api.melius-app.de/v1/ai/invoke
+VITE_SUPABASE_URL=https://xyz.supabase.co
+VITE_SUPABASE_ANON_KEY=...
 ```
 
 ---
 
-## Schritt 4 – Backend Functions (`services/functions.js`)
+## Was sich NICHT ändert
 
-Ersetze `base44.functions.invoke` mit `fetch()` zu deiner eigenen API:
-
-```js
-export async function invoke(name, payload = {}) {
-  const res = await fetch(`/api/${name}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  return res.json();
-}
-```
-
----
-
-## Was NICHT geändert werden muss
-
-- Alle Pages (`pages/`)
-- Alle Components (`components/`)
-- Layout
-- Business-Logik in `lib/`
-
-## Empfohlener Migrations-Stack
-
-| Bereich     | Empfehlung         |
-|-------------|--------------------|
-| Datenbank   | Supabase           |
-| Auth        | Supabase Auth      |
-| KI          | OpenAI API         |
-| Backend     | Supabase Edge Functions / Vercel Functions |
-| Hosting     | Vercel / Netlify   |
+- Alle Pages, Components, und Business-Logik bleiben identisch
+- `services/db.js`, `services/ai.js`, `services/auth.js` – nur die Provider-Implementierung tauscht aus
+- Das Challenge-Generierungs-System (`lib/challengeGenerator.js`) läuft unverändert mit Gemini
+- Gamification-Logik (`lib/rewardHandler.js`) bleibt unverändert
