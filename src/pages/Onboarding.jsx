@@ -57,7 +57,7 @@ function StepName({ data, setData }) {
           value={data.display_name}
           onChange={e => setData(d => ({ ...d, display_name: e.target.value }))}
           placeholder="Dein Vorname"
-          className="w-full px-4 py-3.5 rounded-2xl border border-slate-200 bg-white text-slate-800 text-base font-medium focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-transparent transition-all"
+          className="w-full px-4 py-3.5 rounded-2xl border border-white/10 bg-card text-foreground text-base font-medium focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all"
           autoFocus
         />
       </label>
@@ -76,7 +76,7 @@ function StepCategories({ data, setData }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-muted-foreground">
         {data.goals.length === 0 ? "Mindestens eine Kategorie wählen." : `${data.goals.length} ausgewählt`}
       </p>
       <div className="grid grid-cols-2 gap-2.5">
@@ -87,16 +87,16 @@ function StepCategories({ data, setData }) {
               key={cat.id}
               onClick={() => toggle(cat.id)}
               className={`relative flex items-center gap-3 p-3 rounded-2xl border-2 transition-all text-left
-                ${sel ? "border-violet-400 bg-violet-50 shadow-sm shadow-violet-100" : "border-slate-100 bg-white hover:border-violet-200"}`}
+                ${sel ? "border-violet-500 bg-violet-950/40" : "border-white/10 bg-card hover:border-violet-500/40"}`}
             >
               <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${cat.color} flex items-center justify-center shrink-0 text-lg`}>
                 {cat.emoji}
               </div>
               <div className="flex-1 min-w-0">
-                <p className={`font-semibold text-xs leading-snug ${sel ? "text-violet-700" : "text-slate-700"}`}>
+                <p className={`font-semibold text-xs leading-snug ${sel ? "text-violet-300" : "text-foreground"}`}>
                   {cat.label}
                 </p>
-                <p className="text-[10px] text-slate-400 mt-0.5 leading-none">{cat.desc}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-none">{cat.desc}</p>
               </div>
               {sel && (
                 <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-violet-500 flex items-center justify-center">
@@ -121,7 +121,7 @@ function StepPersonalText({ data, setData, aiAnalysis, analyzing, onAnalyze }) {
           onChange={e => setData(d => ({ ...d, personal_text: e.target.value }))}
           placeholder="Ich möchte regelmäßiger Sport machen, mich besser konzentrieren, weniger prokrastinieren und strukturierter lernen..."
           rows={6}
-          className="w-full px-4 py-4 rounded-2xl border border-slate-200 bg-white text-slate-800 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-transparent transition-all resize-none placeholder:text-slate-300"
+          className="w-full px-4 py-4 rounded-2xl border border-white/10 bg-card text-foreground text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all resize-none placeholder:text-muted-foreground"
         />
       </div>
 
@@ -215,12 +215,12 @@ function StepTime({ data, setData }) {
           key={t.val}
           onClick={() => setData(d => ({ ...d, daily_minutes: t.val }))}
           className={`p-5 rounded-2xl border-2 flex flex-col items-center gap-2 transition-all ${
-            data.daily_minutes === t.val ? "border-violet-400 bg-violet-50" : "border-slate-100 bg-white hover:border-slate-200"
+            data.daily_minutes === t.val ? "border-violet-500 bg-violet-950/40" : "border-white/10 bg-card hover:border-violet-500/40"
           }`}
         >
-          <Clock className={`w-6 h-6 ${data.daily_minutes === t.val ? "text-violet-500" : "text-slate-300"}`} />
-          <span className="text-xl font-bold text-slate-800">{t.label}</span>
-          <span className="text-xs text-slate-400">{t.desc}</span>
+          <Clock className={`w-6 h-6 ${data.daily_minutes === t.val ? "text-violet-400" : "text-muted-foreground"}`} />
+          <span className="text-xl font-bold text-foreground">{t.label}</span>
+          <span className="text-xs text-muted-foreground">{t.desc}</span>
         </button>
       ))}
     </div>
@@ -236,13 +236,13 @@ function StepDifficulty({ data, setData }) {
           key={d.id}
           onClick={() => setData(prev => ({ ...prev, difficulty: d.id }))}
           className={`w-full p-4 rounded-2xl border-2 flex items-center gap-4 text-left transition-all ${
-            data.difficulty === d.id ? "border-violet-400 bg-violet-50" : "border-slate-100 bg-white hover:border-slate-200"
+            data.difficulty === d.id ? "border-violet-500 bg-violet-950/40" : "border-white/10 bg-card hover:border-violet-500/40"
           }`}
         >
           <span className="text-2xl">{d.emoji}</span>
           <div>
-            <p className="font-semibold text-slate-800 text-sm">{d.label}</p>
-            <p className="text-xs text-slate-400 mt-0.5">{d.desc}</p>
+            <p className="font-semibold text-foreground text-sm">{d.label}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{d.desc}</p>
           </div>
           {data.difficulty === d.id && (
             <div className="ml-auto w-5 h-5 rounded-full bg-violet-500 flex items-center justify-center">
@@ -388,14 +388,14 @@ Antworte NUR mit einem JSON-Objekt. Kein Markdown, kein Text davor oder danach.`
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "rgb(248 247 255)" }}>
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Progress dots */}
       <div className="pt-10 px-6 flex justify-center gap-2">
         {steps.map((_, i) => (
           <div
             key={i}
             className={`transition-all rounded-full ${
-              i === step ? "w-6 h-2 bg-violet-500" : i < step ? "w-2 h-2 bg-violet-300" : "w-2 h-2 bg-slate-200"
+              i === step ? "w-6 h-2 bg-violet-500" : i < step ? "w-2 h-2 bg-violet-400" : "w-2 h-2 bg-white/20"
             }`}
           />
         ))}
@@ -420,8 +420,8 @@ Antworte NUR mit einem JSON-Objekt. Kein Markdown, kein Text davor oder danach.`
             className="space-y-6"
           >
             <div>
-              <h1 className="text-2xl font-bold text-slate-800">{currentStep.title}</h1>
-              <p className="text-slate-400 text-sm mt-2 leading-relaxed">{currentStep.sub}</p>
+              <h1 className="text-2xl font-bold text-foreground">{currentStep.title}</h1>
+              <p className="text-muted-foreground text-sm mt-2 leading-relaxed">{currentStep.sub}</p>
             </div>
             {currentStep.content}
           </motion.div>
