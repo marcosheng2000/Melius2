@@ -216,28 +216,45 @@ export default function Coach() {
           )}
 
           <AnimatePresence>
-            {todayQuests.map((quest, i) => (
+            {todayQuests.map((quest, i) => {
+              const isActive = quest.status === "in_progress";
+              const isCompleted = quest.status === "completed";
+              const isBlocked = activeChallenge && quest.id !== activeChallenge.id && !isCompleted;
+
+              return (
               <motion.div
                 key={quest.id}
                 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-                className={`bg-card border rounded-2xl p-4 space-y-3 transition-all ${
-                  quest.status === "completed"
-                    ? "border-emerald-800/30 opacity-60"
-                    : "border-white/10 hover:border-violet-700/30"
+                className={`border rounded-2xl p-4 space-y-3 transition-all ${
+                  isActive
+                    ? "bg-violet-950/60 border-violet-500/60 shadow-lg shadow-violet-900/30"
+                    : isCompleted
+                    ? "bg-card border-emerald-800/30 opacity-60"
+                    : isBlocked
+                    ? "bg-card border-white/5 opacity-30 pointer-events-none"
+                    : "bg-card border-white/10 hover:border-violet-700/30"
                 }`}
               >
                 {/* Top row */}
                 <div className="flex items-start gap-2">
                   <span className="text-lg shrink-0">{CATEGORY_EMOJI[quest.category] || "🎯"}</span>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-black leading-snug ${quest.status === "completed" ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                      {quest.title}
-                    </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className={`text-sm font-black leading-snug ${isCompleted ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                        {quest.title}
+                      </p>
+                      {isActive && (
+                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-500/30 border border-violet-500/50 text-[10px] font-black text-violet-300 animate-pulse">
+                          <span className="w-1.5 h-1.5 rounded-full bg-violet-400 inline-block" />
+                          LÄUFT
+                        </span>
+                      )}
+                    </div>
                     {quest.description && (
                       <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">{quest.description}</p>
                     )}
                   </div>
-                  {quest.status === "completed" && (
+                  {isCompleted && (
                     <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                   )}
                 </div>
@@ -257,21 +274,23 @@ export default function Coach() {
                 </div>
 
                 {/* Start-Button */}
-                {quest.status !== "completed" && (
+                {!isCompleted && (
                   <button
                     onClick={() => handleStart(quest)}
+                    disabled={isBlocked}
                     className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                      quest.status === "in_progress"
-                        ? "bg-amber-500/20 border border-amber-700/40 text-amber-300"
+                      isActive
+                        ? "bg-violet-500/40 border border-violet-500/60 text-violet-200 shadow shadow-violet-900/30"
                         : "bg-violet-600/20 border border-violet-700/40 text-violet-300 hover:bg-violet-600/40"
                     }`}
                   >
                     <Play className="w-3.5 h-3.5" />
-                    {quest.status === "in_progress" ? "Weiter" : "Starten"}
+                    {isActive ? "Fortfahren" : "Starten"}
                   </button>
                 )}
               </motion.div>
-            ))}
+              );
+            })}
           </AnimatePresence>
 
           {!generating && todayQuests.length === 0 && (
