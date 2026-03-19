@@ -11,7 +11,7 @@ import {
 
 const navItems = [
   { name: "Kalender", icon: Calendar, page: "Planner" },
-  { name: "Community", icon: Users, page: "Community" },
+  { name: "Coach", icon: Sparkles, page: "Coach" },
   { name: "Home", icon: Home, page: "Home", isCenter: true },
   { name: "Shop", icon: ShoppingBag, page: "Shop" },
   { name: "Profil", icon: User, page: "Profile" },
