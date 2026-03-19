@@ -104,14 +104,14 @@ export default function Layout({ children, currentPageName }) {
                     <item.icon
                       className={`w-5 h-5 transition-colors ${
                         isActive
-                          ? "text-violet-600"
-                          : "text-slate-400"
+                          ? "text-violet-400"
+                          : "text-slate-500"
                       }`}
                       strokeWidth={isActive ? 2.5 : 1.75}
                     />
                     <span
                       className={`text-[10px] font-medium transition-colors ${
-                        isActive ? "text-violet-600" : "text-slate-400"
+                        isActive ? "text-violet-400" : "text-slate-500"
                       }`}
                     >
                       {item.name}
