@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Calendar, ChevronDown, ChevronUp } from "lucide-react";
 import ChallengeCard from "@/components/challenges/ChallengeCard";
 import TimerModal from "@/components/challenges/TimerModal";
@@ -8,20 +8,34 @@ import moment from "moment";
 import "moment/locale/de";
 moment.locale("de");
 
-const categories = [
-  { id: "all", label: "Alle" },
-  { id: "fitness", label: "Fitness" },
-  { id: "lernen", label: "Lernen" },
-  { id: "achtsamkeit", label: "Achtsamkeit" },
-  { id: "produktivitaet", label: "Produktivität" },
-  { id: "soziales", label: "Soziales" },
+const ALL_CATEGORIES = [
+  { id: "fitness", label: "Fitness", emoji: "💪" },
+  { id: "gesundheit", label: "Gesundheit", emoji: "❤️" },
+  { id: "ernaehrung", label: "Ernährung", emoji: "🥗" },
+  { id: "schlaf", label: "Schlaf", emoji: "🌙" },
+  { id: "lernen", label: "Lernen", emoji: "📚" },
+  { id: "schule", label: "Schule", emoji: "🎓" },
+  { id: "produktivitaet", label: "Produktivität", emoji: "⚡" },
+  { id: "fokus", label: "Fokus", emoji: "🎯" },
+  { id: "zeitmanagement", label: "Zeit", emoji: "⏰" },
+  { id: "lesen", label: "Lesen", emoji: "📖" },
+  { id: "kreativitaet", label: "Kreativität", emoji: "🎨" },
+  { id: "achtsamkeit", label: "Achtsamkeit", emoji: "🧘" },
+  { id: "meditation", label: "Meditation", emoji: "🌸" },
+  { id: "soziales", label: "Soziales", emoji: "🤝" },
+  { id: "selbstbewusstsein", label: "Selbstbewusstsein", emoji: "💎" },
+  { id: "disziplin", label: "Disziplin", emoji: "🔥" },
+  { id: "ordnung", label: "Ordnung", emoji: "📋" },
+  { id: "finanzen", label: "Finanzen", emoji: "💰" },
+  { id: "hobbys", label: "Hobbys", emoji: "🌟" },
+  { id: "persoenliche_ziele", label: "Ziele", emoji: "🧭" },
 ];
 
 export default function Challenges() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [challenges, setChallenges] = useState([]);
-  const [filter, setFilter] = useState("all");
+  const [activeTab, setActiveTab] = useState("alle");
   const [loading, setLoading] = useState(true);
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [showPast, setShowPast] = useState(false);
@@ -58,7 +72,6 @@ export default function Challenges() {
       best_streak: Math.max(newStreak, profile.best_streak || 0),
       last_completed_date: today,
     });
-
     await base44.entities.Transaction.create({ user_email: user.email, type: "earn", amount: coins, reason: `Challenge: ${ch.title}` });
 
     setChallenges(prev => prev.map(c => c.id === ch.id ? { ...c, status: "completed" } : c));
@@ -75,7 +88,16 @@ export default function Challenges() {
   }
 
   const todayChallenges = challenges.filter(c => c.date === today);
-  const filtered = filter === "all" ? todayChallenges : todayChallenges.filter(c => c.category === filter);
+  const userGoals = profile?.goals || [];
+
+  // Build tab list: "alle" + each user category that has challenges or is in profile
+  const tabCategories = ALL_CATEGORIES.filter(cat => userGoals.includes(cat.id));
+  const tabs = [{ id: "alle", label: "Alle", emoji: "✨" }, ...tabCategories];
+
+  const filtered = activeTab === "alle"
+    ? todayChallenges
+    : todayChallenges.filter(c => c.category === activeTab);
+
   const pastDays = [...new Set(challenges.filter(c => c.date !== today).map(c => c.date))].sort().reverse().slice(0, 5);
 
   return (
@@ -84,31 +106,90 @@ export default function Challenges() {
         {/* Header */}
         <div>
           <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest">{moment().format("dddd, D. MMMM")}</p>
-          <h1 className="text-2xl font-bold text-slate-800 mt-1">Challenges</h1>
+          <h1 className="text-2xl font-bold text-foreground mt-1">Challenges</h1>
         </div>
 
-        {/* Category filter */}
+        {/* Category Tabs */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-          {categories.map(cat => (
-            <button
-              key={cat.id}
-              onClick={() => setFilter(cat.id)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                filter === cat.id
-                  ? "bg-violet-500 text-white shadow-sm shadow-violet-200"
-                  : "bg-white border border-slate-100 text-slate-500 hover:border-slate-200"
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+          {tabs.map(tab => {
+            const count = tab.id === "alle"
+              ? todayChallenges.filter(c => c.status === "completed").length
+              : todayChallenges.filter(c => c.category === tab.id && c.status === "completed").length;
+            const total = tab.id === "alle"
+              ? todayChallenges.length
+              : todayChallenges.filter(c => c.category === tab.id).length;
+            const isActive = activeTab === tab.id;
+
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all shrink-0 ${
+                  isActive
+                    ? "bg-violet-500 text-white shadow-sm"
+                    : "bg-card border border-white/10 text-muted-foreground hover:border-violet-500/40"
+                }`}
+              >
+                <span>{tab.emoji}</span>
+                <span>{tab.label}</span>
+                {total > 0 && (
+                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                    isActive ? "bg-white/20 text-white" : "bg-white/10 text-muted-foreground"
+                  }`}>
+                    {count}/{total}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
+
+        {/* Active Tab Header (when not "alle") */}
+        <AnimatePresence mode="wait">
+          {activeTab !== "alle" && (
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="bg-card border border-white/10 rounded-2xl p-4"
+            >
+              {(() => {
+                const cat = tabs.find(t => t.id === activeTab);
+                const catChs = todayChallenges.filter(c => c.category === activeTab);
+                const done = catChs.filter(c => c.status === "completed").length;
+                return (
+                  <div className="flex items-center gap-3">
+                    <span className="text-3xl">{cat?.emoji}</span>
+                    <div className="flex-1">
+                      <h2 className="font-bold text-foreground">{cat?.label}</h2>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {done} von {catChs.length} abgeschlossen
+                      </p>
+                    </div>
+                    {catChs.length > 0 && (
+                      <div className="text-right">
+                        <div className="w-12 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-violet-500 rounded-full transition-all"
+                            style={{ width: `${catChs.length > 0 ? (done / catChs.length) * 100 : 0}%` }}
+                          />
+                        </div>
+                        <p className="text-xs text-violet-400 font-bold mt-1">{Math.round(catChs.length > 0 ? (done / catChs.length) * 100 : 0)}%</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Difficulty sections */}
         {[
-          { key: "leicht", label: "Leicht", emoji: "🌱", color: "text-emerald-600" },
-          { key: "mittel", label: "Mittel", emoji: "⚡️", color: "text-amber-600" },
-          { key: "schwer", label: "Schwer", emoji: "🔥", color: "text-red-500" },
+          { key: "leicht", label: "Leicht", emoji: "🌱", color: "text-emerald-500" },
+          { key: "mittel", label: "Mittel", emoji: "⚡️", color: "text-amber-500" },
+          { key: "schwer", label: "Schwer", emoji: "🔥", color: "text-red-400" },
         ].map(({ key, label, emoji, color }) => {
           const items = filtered.filter(c => c.difficulty === key);
           if (!items.length) return null;
@@ -117,8 +198,8 @@ export default function Challenges() {
               <div className="flex items-center gap-2">
                 <span>{emoji}</span>
                 <h3 className={`text-sm font-bold ${color}`}>{label}</h3>
-                <div className="flex-1 h-px bg-slate-100" />
-                <span className="text-xs text-slate-400">{items.filter(c => c.status === "completed").length}/{items.length}</span>
+                <div className="flex-1 h-px bg-white/10" />
+                <span className="text-xs text-muted-foreground">{items.filter(c => c.status === "completed").length}/{items.length}</span>
               </div>
               {items.map((ch, i) => (
                 <ChallengeCard key={ch.id} challenge={ch} onStart={() => setActiveChallenge(ch)} index={i} />
@@ -129,8 +210,8 @@ export default function Challenges() {
 
         {filtered.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-slate-300 text-4xl mb-3">🔍</p>
-            <p className="text-sm text-slate-400">Keine Challenges in dieser Kategorie.</p>
+            <p className="text-4xl mb-3">🔍</p>
+            <p className="text-sm text-muted-foreground">Keine Challenges in dieser Kategorie heute.</p>
           </div>
         )}
 
@@ -139,7 +220,7 @@ export default function Challenges() {
           <div>
             <button
               onClick={() => setShowPast(s => !s)}
-              className="w-full flex items-center justify-between text-sm font-semibold text-slate-500 hover:text-slate-700 py-2 transition-colors"
+              className="w-full flex items-center justify-between text-sm font-semibold text-muted-foreground hover:text-foreground py-2 transition-colors"
             >
               <span className="flex items-center gap-2"><Calendar className="w-4 h-4" />Vergangene Tage</span>
               {showPast ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -151,10 +232,10 @@ export default function Challenges() {
                   const doneCount = dayChs.filter(c => c.status === "completed").length;
                   return (
                     <div key={date}>
-                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                         {moment(date).format("dddd, D. MMMM")} · {doneCount}/{dayChs.length}
                       </p>
-                      <div className="space-y-2 opacity-70">
+                      <div className="space-y-2 opacity-60">
                         {dayChs.map((ch, i) => <ChallengeCard key={ch.id} challenge={ch} index={i} />)}
                       </div>
                     </div>
