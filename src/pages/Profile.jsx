@@ -287,6 +287,14 @@ export default function Profile() {
           />
         )}
       </AnimatePresence>
+
+      {/* Account Deletion Sheet */}
+      <DeleteAccountSheet
+        open={showDeleteSheet}
+        onClose={() => setShowDeleteSheet(false)}
+        profile={profile}
+        user={user}
+      />
     </>
   );
 }
