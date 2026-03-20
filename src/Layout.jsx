@@ -147,12 +147,15 @@ export default function Layout({ children, currentPageName }) {
 
       {/* Bottom Nav */}
       {!hideNav && (
-        <nav className="fixed bottom-0 left-0 right-0 z-50 flex justify-center px-4 pb-4"
-          style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 16px)" }}>
-          <div className="bg-card/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl w-full max-w-lg">
-            <div className="flex items-center justify-around px-2 h-[68px]">
+        <nav
+          className="fixed bottom-0 left-0 right-0 z-50"
+          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+        >
+          <div className="bg-card/95 backdrop-blur-xl border-t border-white/8 shadow-2xl w-full">
+            <div className="max-w-lg mx-auto flex items-end justify-around px-2 h-[72px]">
               {navItems.map((item) => {
                 const isActive = currentPageName === item.page || PAGE_TO_TAB[currentPageName] === item.page;
+
                 if (item.isCenter) {
                   return (
                     <Link
@@ -160,40 +163,53 @@ export default function Layout({ children, currentPageName }) {
                       to={createPageUrl(item.page)}
                       aria-label={item.name}
                       aria-current={isActive ? "page" : undefined}
-                      className="flex flex-col items-center justify-center gap-1 flex-1 min-h-[56px]"
+                      className="flex flex-col items-center justify-end gap-1 flex-1 pb-2 -mt-6"
                     >
-                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-all ${
-                        isActive
-                          ? "bg-violet-500 shadow-violet-500/50"
-                          : "bg-gradient-to-br from-violet-600 to-indigo-700 shadow-violet-900/40"
-                      }`}>
-                        <item.icon className="w-6 h-6 text-white" strokeWidth={2.5} />
-                      </div>
-                      <span className={`text-[10px] font-semibold transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}>
+                      <motion.div
+                        whileTap={{ scale: 0.88 }}
+                        className={`w-[58px] h-[58px] rounded-2xl flex items-center justify-center shadow-xl transition-all ${
+                          isActive
+                            ? "bg-violet-500 shadow-violet-500/60"
+                            : "bg-gradient-to-br from-violet-600 to-indigo-700 shadow-violet-900/50"
+                        }`}
+                      >
+                        <item.icon className="w-7 h-7 text-white" strokeWidth={2.5} />
+                      </motion.div>
+                      <span className={`text-[10px] font-bold transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}>
                         {item.name}
                       </span>
                     </Link>
                   );
                 }
+
                 return (
                   <Link
                     key={item.page}
                     to={createPageUrl(item.page)}
                     aria-label={item.name}
                     aria-current={isActive ? "page" : undefined}
-                    className="flex flex-col items-center justify-center gap-1 flex-1 min-h-[56px]"
+                    className="flex flex-col items-center justify-end gap-1 flex-1 pb-2 pt-2"
                   >
-                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${
-                      isActive ? "bg-violet-500/20" : "hover:bg-white/5"
-                    }`}>
+                    <motion.div
+                      whileTap={{ scale: 0.85 }}
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${
+                        isActive ? "bg-violet-500/20" : ""
+                      }`}
+                    >
                       <item.icon
                         className={`w-5 h-5 transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}
                         strokeWidth={isActive ? 2.5 : 1.75}
                       />
-                    </div>
+                    </motion.div>
                     <span className={`text-[10px] font-semibold transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}>
                       {item.name}
                     </span>
+                    {isActive && (
+                      <motion.div
+                        layoutId="nav-dot"
+                        className="w-1 h-1 rounded-full bg-violet-400"
+                      />
+                    )}
                   </Link>
                 );
               })}
