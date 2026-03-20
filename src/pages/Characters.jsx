@@ -295,6 +295,7 @@ export default function Characters() {
 
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => handlePull(1)} disabled={pulling || (profile?.coin_balance || 0) < PULL_COSTS.single}
+                aria-label={`1 Charakter ziehen für ${PULL_COSTS.single} Coins`}
                 className="bg-card border border-white/10 hover:border-violet-500/40 rounded-2xl p-4 text-center space-y-2 disabled:opacity-40 transition-all">
                 <p className="text-2xl">🎲</p>
                 <p className="text-sm font-black text-foreground">1 Ziehung</p>
