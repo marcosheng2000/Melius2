@@ -5,6 +5,7 @@ import { Coins, Star, X, Lock, Heart, Swords, Zap, ArrowUp } from "lucide-react"
 import { base44 } from "@/api/base44Client";
 import auth from "@/services/auth";
 import { UserProfileRepo } from "@/services/db";
+import PullToRefresh from "@/components/ui/PullToRefresh";
 import { CHARACTERS, RARITY, PULL_COSTS, DUPLICATE_REFUND, BOND_XP_TO_EVOLVE, pullCharacters } from "@/lib/characters";
 import { toast } from "sonner";
 
