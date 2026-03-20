@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 import {
   Sparkles, Loader2, CheckCircle, Plus, Zap,
