@@ -28,17 +28,37 @@ const PAGE_TO_TAB = {
   Profile: "Profile", Wallet: "Profile", Coupons: "Profile", Premium: "Profile", Shop: "Profile",
 };
 
+// Determine slide direction: "forward" = slide left (push), "back" = slide right (pop)
+const slideVariants = {
+  enterForward:  { x: "100%", opacity: 0 },
+  centerForward: { x: 0,      opacity: 1 },
+  exitForward:   { x: "-30%", opacity: 0 },
+  enterBack:     { x: "-30%", opacity: 0 },
+  centerBack:    { x: 0,      opacity: 1 },
+  exitBack:      { x: "100%", opacity: 0 },
+};
+
 export default function Layout({ children, currentPageName }) {
   const [profile, setProfile] = useState(null);
   const [user, setUser] = useState(null);
   const { theme, toggleTheme } = useTheme();
-  const { pushHistory } = useTabState();
+  const { pushHistory, getHistory } = useTabState();
+  const prevDepthRef = useRef(null);
+  const [slideDir, setSlideDir] = useState("forward");
 
   useEffect(() => {
-    loadUser();
-    // Track navigation history per tab stack
     const tabKey = PAGE_TO_TAB[currentPageName] ?? currentPageName;
+    const prevDepth = getHistory(tabKey).length;
     pushHistory(tabKey, `/${currentPageName}`);
+    const newDepth = getHistory(tabKey).length;
+    // If depth decreased or stayed same on same tab, we're going back
+    if (prevDepthRef.current !== null && newDepth <= prevDepthRef.current) {
+      setSlideDir("back");
+    } else {
+      setSlideDir("forward");
+    }
+    prevDepthRef.current = newDepth;
+    loadUser();
   }, [currentPageName]);
 
   const loadUser = async () => {
