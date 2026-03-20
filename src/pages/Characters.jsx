@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTabState } from "@/lib/TabStateContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { Coins, Star, X, Lock, Heart, Swords, ChevronRight, Zap, ArrowUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
