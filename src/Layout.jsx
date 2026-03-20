@@ -45,13 +45,22 @@ export default function Layout({ children, currentPageName }) {
   const { pushHistory, getHistory } = useTabState();
   const prevDepthRef = useRef(null);
   const [slideDir, setSlideDir] = useState("forward");
+  const location = useLocation();
+
+  // Android hardware back button support
+  useEffect(() => {
+    const handlePopState = () => {
+      setSlideDir("back");
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   useEffect(() => {
     const tabKey = PAGE_TO_TAB[currentPageName] ?? currentPageName;
     const prevDepth = getHistory(tabKey).length;
     pushHistory(tabKey, `/${currentPageName}`);
     const newDepth = getHistory(tabKey).length;
-    // If depth decreased or stayed same on same tab, we're going back
     if (prevDepthRef.current !== null && newDepth <= prevDepthRef.current) {
       setSlideDir("back");
     } else {
