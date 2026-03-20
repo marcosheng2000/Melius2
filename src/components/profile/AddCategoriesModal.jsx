@@ -30,8 +30,9 @@ const ALL_CATEGORIES = [
   { id: "persoenliche_ziele", label: "Persönliche Ziele", desc: "Eigene Vision", color: "from-indigo-400 to-violet-500", emoji: "🧭" },
 ];
 
-export default function AddCategoriesModal({ currentGoals, onSave, onClose }) {
+export default function AddCategoriesModal({ currentGoals, currentPersonalGoalsText = "", onSave, onClose }) {
   const [selected, setSelected] = useState([...currentGoals]);
+  const [personalGoalsText, setPersonalGoalsText] = useState(currentPersonalGoalsText);
   const [saving, setSaving] = useState(false);
 
   const toggle = (id) => {
@@ -43,7 +44,7 @@ export default function AddCategoriesModal({ currentGoals, onSave, onClose }) {
   const handleSave = async () => {
     if (selected.length === 0) return;
     setSaving(true);
-    await onSave(selected);
+    await onSave(selected, personalGoalsText);
     setSaving(false);
   };
 
@@ -106,6 +107,20 @@ export default function AddCategoriesModal({ currentGoals, onSave, onClose }) {
             })}
           </div>
         </div>
+
+        {/* Persönliche Ziele Freitext */}
+        {selected.includes("persoenliche_ziele") && (
+          <div className="px-5 pb-3 shrink-0">
+            <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">🧭 Welche persönlichen Ziele verfolgst du?</label>
+            <textarea
+              value={personalGoalsText}
+              onChange={e => setPersonalGoalsText(e.target.value)}
+              placeholder="z.B. Ich möchte in 6 Monaten einen Marathon laufen, mehr Zeit mit der Familie verbringen..."
+              rows={3}
+              className="w-full bg-white/5 border border-violet-500/30 rounded-xl px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-violet-500 resize-none"
+            />
+          </div>
+        )}
 
         {/* Footer */}
         <div className="p-5 pt-3 space-y-2 shrink-0">
