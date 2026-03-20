@@ -55,25 +55,36 @@ export default function Planner() {
     setLoading(false);
   };
 
-  const addPlan = async (template, date) => {
+  const addPlan = async (template) => {
     if (!user) return;
     const mult = { leicht: 1, mittel: 1.5, schwer: 2.2 }[template.difficulty] || 1;
-    const newPlan = await base44.entities.PlannedChallenge.create({
+    // Optimistic update
+    const tempId = `temp_${Date.now()}`;
+    const optimistic = {
+      id: tempId,
       user_email: user.email,
       template_id: template.id,
       title: template.title,
       description: template.description || "",
       category: template.category,
       difficulty: template.difficulty,
-      planned_date: date,
+      planned_date: selectedDate,
       estimated_minutes: template.estimated_minutes || 10,
       coin_reward: Math.round((template.base_coin_reward || 10) * mult),
       xp_reward: Math.round((template.base_xp_reward || 15) * mult),
       status: "planned",
-    });
-    setPlanned(prev => [...prev, newPlan]);
-    setAddingFor(null);
+    };
+    setPlanned(prev => [...prev, optimistic]);
+    setShowQuestPicker(false);
     setSearch("");
+    const saved = await base44.entities.PlannedChallenge.create(optimistic);
+    setPlanned(prev => prev.map(p => p.id === tempId ? saved : p));
+  };
+
+  const handleRefresh = async () => {
+    if (!user) return;
+    const p = await base44.entities.PlannedChallenge.filter({ user_email: user.email }, "-planned_date", 200);
+    setPlanned(p);
   };
 
   const removePlan = async (id) => {
