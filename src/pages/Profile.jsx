@@ -11,7 +11,7 @@ import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
 import DeleteAccountSheet from "@/components/profile/DeleteAccountSheet";
 import {
   Coins, Ticket, Crown, LogOut, ChevronRight,
-  Flame, Star, Trophy, Plus, Sun, Moon, Trash2, Settings
+  Flame, Star, Trophy, Plus, Trash2, Settings, Users
 } from "lucide-react";
 
 const ALL_CATEGORIES_MAP = {
@@ -89,6 +89,7 @@ export default function Profile() {
     { icon: Coins, label: "Wallet", desc: "Coins & Verlauf", page: "Wallet", color: "bg-amber-950/50 text-amber-400" },
     { icon: Ticket, label: "Gutscheine", desc: "Deine Coupons", page: "Coupons", color: "bg-violet-950/50 text-violet-400" },
     { icon: Crown, label: "Premium", desc: profile?.is_premium ? "Aktiv ✓" : "Upgraden", page: "Premium", color: "bg-orange-950/50 text-orange-400" },
+    { icon: Users, label: "Community", desc: "Freunde & Chat", page: "Community", color: "bg-indigo-950/50 text-indigo-400" },
   ];
 
   return (
