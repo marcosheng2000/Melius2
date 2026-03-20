@@ -1,15 +1,14 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
 import { UserProfileRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { useTheme } from "@/lib/ThemeContext";
-import { Link, useLocation } from "react-router-dom";
 import { useTabState } from "@/lib/TabStateContext";
 import {
-  Home, Target, TrendingUp, ShoppingBag, User, Flame, Coins, Shield, Sun, Moon, Calendar, Sparkles
+  Home, Target, User, Flame, Coins, Shield, Sun, Moon, Calendar, Sparkles
 } from "lucide-react";
 
 const navItems = [
@@ -20,7 +19,6 @@ const navItems = [
   { name: "Profil", icon: User, page: "Profile" },
 ];
 
-// Map pages to their parent tab
 const PAGE_TO_TAB = {
   Home: "Home", Stats: "Home", SkillTree: "Home",
   Planner: "Planner",
@@ -29,7 +27,6 @@ const PAGE_TO_TAB = {
   Profile: "Profile", Wallet: "Profile", Coupons: "Profile", Premium: "Profile", Shop: "Profile",
 };
 
-// Determine slide direction: "forward" = slide left (push), "back" = slide right (pop)
 const slideVariants = {
   enterForward:  { x: "100%", opacity: 0 },
   centerForward: { x: 0,      opacity: 1 },
@@ -46,13 +43,10 @@ export default function Layout({ children, currentPageName }) {
   const { pushHistory, getHistory } = useTabState();
   const prevDepthRef = useRef(null);
   const [slideDir, setSlideDir] = useState("forward");
-  const location = useLocation();
 
-  // Android hardware back button support
+  // Android hardware back button: detect popstate = going back
   useEffect(() => {
-    const handlePopState = () => {
-      setSlideDir("back");
-    };
+    const handlePopState = () => setSlideDir("back");
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
@@ -91,46 +85,53 @@ export default function Layout({ children, currentPageName }) {
       {!hideNav && (
         <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-white/5">
           <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-            {/* Logo */}
-            <Link to={createPageUrl("Home")} className="flex items-center gap-2.5">
+            <Link
+              to={createPageUrl("Home")}
+              aria-label="Melius – Zur Startseite"
+              className="flex items-center gap-2.5"
+            >
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-sm">
                 <Flame className="w-4 h-4 text-white" strokeWidth={2.5} />
               </div>
               <span className="font-bold text-[15px] tracking-tight text-foreground">Melius</span>
             </Link>
 
-            {/* Right side stats */}
             <div className="flex items-center gap-2">
               {profile && (
                 <>
-                  <div className="flex items-center gap-1.5 bg-amber-950/50 px-2.5 py-1 rounded-full border border-amber-800/40">
-                    <Coins className="w-3.5 h-3.5 text-amber-400" />
+                  <div
+                    aria-label={`${(profile.coin_balance || 0).toLocaleString()} Coins`}
+                    className="flex items-center gap-1.5 bg-amber-950/50 px-2.5 py-1 rounded-full border border-amber-800/40"
+                  >
+                    <Coins className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
                     <span className="text-xs font-semibold text-amber-300 tabular-nums">{(profile.coin_balance || 0).toLocaleString()}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 bg-orange-950/50 px-2.5 py-1 rounded-full border border-orange-800/40">
-                    <Flame className="w-3.5 h-3.5 text-orange-400" />
+                  <div
+                    aria-label={`${profile.current_streak || 0} Tage Streak`}
+                    className="flex items-center gap-1.5 bg-orange-950/50 px-2.5 py-1 rounded-full border border-orange-800/40"
+                  >
+                    <Flame className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
                     <span className="text-xs font-semibold text-orange-300 tabular-nums">{profile.current_streak || 0}</span>
                   </div>
                 </>
               )}
-              {/* Theme Toggle */}
               <button
                 onClick={toggleTheme}
                 aria-label={theme === "dark" ? "Light Mode aktivieren" : "Dark Mode aktivieren"}
                 className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
               >
                 {theme === "dark"
-                  ? <Sun className="w-4 h-4 text-amber-300" />
-                  : <Moon className="w-4 h-4 text-slate-500" />
+                  ? <Sun className="w-4 h-4 text-amber-300" aria-hidden="true" />
+                  : <Moon className="w-4 h-4 text-slate-500" aria-hidden="true" />
                 }
               </button>
               {user?.role === "admin" && (
                 <Link
                   to={createPageUrl("Admin")}
-                  aria-label="Admin-Bereich"
+                  aria-label="Admin-Bereich öffnen"
                   className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
                 >
-                  <Shield className="w-4 h-4 text-slate-300" />
+                  <Shield className="w-4 h-4 text-slate-300" aria-hidden="true" />
                 </Link>
               )}
             </div>
@@ -140,10 +141,9 @@ export default function Layout({ children, currentPageName }) {
 
       {/* Page content with iOS-style directional slide transitions */}
       <main className={`flex-1 overflow-hidden ${!hideNav ? "pb-36" : ""}`}>
-        <AnimatePresence mode="wait" initial={false} custom={slideDir}>
+        <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={currentPageName}
-            custom={slideDir}
             initial={slideDir === "back" ? slideVariants.enterBack : slideVariants.enterForward}
             animate={slideDir === "back" ? slideVariants.centerBack : slideVariants.centerForward}
             exit={slideDir === "back" ? slideVariants.exitBack : slideVariants.exitForward}
@@ -158,6 +158,8 @@ export default function Layout({ children, currentPageName }) {
       {/* Bottom Nav */}
       {!hideNav && (
         <nav
+          role="navigation"
+          aria-label="Hauptnavigation"
           className="fixed bottom-0 left-0 right-0 z-50"
           style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         >
@@ -171,7 +173,7 @@ export default function Layout({ children, currentPageName }) {
                     <Link
                       key={item.page}
                       to={createPageUrl(item.page)}
-                      aria-label={item.name}
+                      aria-label={`${item.name}${isActive ? " (aktiv)" : ""}`}
                       aria-current={isActive ? "page" : undefined}
                       className="flex flex-col items-center justify-end gap-1 flex-1 pb-2 -mt-6"
                     >
@@ -183,7 +185,7 @@ export default function Layout({ children, currentPageName }) {
                             : "bg-gradient-to-br from-violet-600 to-indigo-700 shadow-violet-900/50"
                         }`}
                       >
-                        <item.icon className="w-7 h-7 text-white" strokeWidth={2.5} />
+                        <item.icon className="w-7 h-7 text-white" strokeWidth={2.5} aria-hidden="true" />
                       </motion.div>
                       <span className={`text-[10px] font-bold transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}>
                         {item.name}
@@ -196,9 +198,9 @@ export default function Layout({ children, currentPageName }) {
                   <Link
                     key={item.page}
                     to={createPageUrl(item.page)}
-                    aria-label={item.name}
+                    aria-label={`${item.name}${isActive ? " (aktiv)" : ""}`}
                     aria-current={isActive ? "page" : undefined}
-                    className="flex flex-col items-center justify-end gap-1 flex-1 pb-2 pt-2"
+                    className="flex flex-col items-center justify-end gap-1 flex-1 pb-2 pt-2 min-h-[56px]"
                   >
                     <motion.div
                       whileTap={{ scale: 0.85 }}
@@ -209,6 +211,7 @@ export default function Layout({ children, currentPageName }) {
                       <item.icon
                         className={`w-5 h-5 transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}
                         strokeWidth={isActive ? 2.5 : 1.75}
+                        aria-hidden="true"
                       />
                     </motion.div>
                     <span className={`text-[10px] font-semibold transition-colors ${isActive ? "text-violet-400" : "text-slate-400"}`}>
@@ -218,6 +221,7 @@ export default function Layout({ children, currentPageName }) {
                       <motion.div
                         layoutId="nav-dot"
                         className="w-1 h-1 rounded-full bg-violet-400"
+                        aria-hidden="true"
                       />
                     )}
                   </Link>
