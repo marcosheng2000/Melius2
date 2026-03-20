@@ -165,7 +165,7 @@ export default function Layout({ children, currentPageName }) {
       )}
 
       {/* Page content with iOS-style directional slide transitions */}
-      <main className={`flex-1 overflow-hidden ${!hideNav ? "pb-36" : ""}`}>
+      <main className={`flex-1 overflow-y-auto ${!hideNav ? "pb-36" : ""}`}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
