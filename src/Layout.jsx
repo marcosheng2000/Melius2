@@ -130,13 +130,15 @@ export default function Layout({ children, currentPageName }) {
           <div className="bg-card/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl w-full max-w-lg">
             <div className="flex items-center justify-around px-2 h-[68px]">
               {navItems.map((item) => {
-                const isActive = currentPageName === item.page;
+                const isActive = currentPageName === item.page || PAGE_TO_TAB[currentPageName] === item.page;
                 if (item.isCenter) {
                   return (
                     <Link
                       key={item.page}
                       to={createPageUrl(item.page)}
-                      className="flex flex-col items-center justify-center gap-1 flex-1"
+                      aria-label={item.name}
+                      aria-current={isActive ? "page" : undefined}
+                      className="flex flex-col items-center justify-center gap-1 flex-1 min-h-[56px]"
                     >
                       <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg transition-all ${
                         isActive
@@ -155,7 +157,9 @@ export default function Layout({ children, currentPageName }) {
                   <Link
                     key={item.page}
                     to={createPageUrl(item.page)}
-                    className="flex flex-col items-center justify-center gap-1 flex-1"
+                    aria-label={item.name}
+                    aria-current={isActive ? "page" : undefined}
+                    className="flex flex-col items-center justify-center gap-1 flex-1 min-h-[56px]"
                   >
                     <div className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all ${
                       isActive ? "bg-violet-500/20" : "hover:bg-white/5"
