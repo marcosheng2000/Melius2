@@ -178,6 +178,7 @@ export default function Profile() {
             {(!profile?.goals || profile.goals.length === 0) && (
               <button
                 onClick={() => setShowCatModal(true)}
+                aria-label="Kategorien hinzufügen"
                 className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground border border-dashed border-white/20 px-3 py-1.5 rounded-full hover:border-violet-500/50 transition-colors"
               >
                 <Plus className="w-3 h-3" /> Kategorien hinzufügen
