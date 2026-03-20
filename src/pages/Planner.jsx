@@ -200,46 +200,13 @@ export default function Planner() {
           </button>
         </div>
 
-        {/* Quest-Picker */}
-        <AnimatePresence>
-          {addingFor === selectedDate && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="bg-card border border-violet-500/20 rounded-2xl p-3 space-y-2">
-                <input
-                  type="text" placeholder="Challenge suchen…" value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="w-full text-xs bg-background border border-white/10 rounded-xl px-3 py-2 text-foreground placeholder:text-muted-foreground outline-none focus:border-violet-500/50"
-                  autoFocus
-                />
-                <div className="max-h-48 overflow-y-auto space-y-1 no-scrollbar">
-                  {filteredTemplates.slice(0, 20).map(t => (
-                    <button key={t.id} onClick={() => addPlan(t, selectedDate)}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl bg-background border border-white/10 hover:border-violet-500/40 transition-colors text-left">
-                      <span className="text-sm">{CAT_EMOJIS[t.category] || "⚡"}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-foreground truncate">{t.title}</p>
-                        <p className="text-[10px] text-muted-foreground">{t.estimated_minutes}min · {t.difficulty}</p>
-                      </div>
-                      <Plus className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-                    </button>
-                  ))}
-                  {filteredTemplates.length === 0 && (
-                    <p className="text-xs text-muted-foreground text-center py-3">Keine Challenges gefunden</p>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Geplante Quests für diesen Tag */}
         {selectedDayPlanned.length > 0 ? (
           <div className="space-y-2">
             {selectedDayPlanned.map(p => (
-              <div key={p.id}
+              <motion.div
+                key={p.id}
+                initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
                 className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-xs ${DIFF_COLORS[p.difficulty] || "bg-white/5 border-white/10 text-foreground"}`}>
                 <span>{CAT_EMOJIS[p.category] || "⚡"}</span>
                 <span className="flex-1 font-semibold truncate">{p.title}</span>
@@ -247,17 +214,52 @@ export default function Planner() {
                 <button onClick={() => removePlan(p.id)} className="opacity-50 hover:opacity-100 transition-opacity ml-1">
                   <Trash2 className="w-3 h-3" />
                 </button>
-              </div>
+              </motion.div>
             ))}
           </div>
         ) : (
-          addingFor !== selectedDate && (
-            <p className="text-xs text-muted-foreground/60 italic text-center py-4">
-              Noch keine Quests für diesen Tag
-            </p>
-          )
+          <p className="text-xs text-muted-foreground/60 italic text-center py-4">
+            Noch keine Quests für diesen Tag
+          </p>
         )}
       </div>
     </div>
+    </PullToRefresh>
+
+    {/* Quest-Picker BottomSheet */}
+    <BottomSheet
+      open={showQuestPicker}
+      onClose={() => { setShowQuestPicker(false); setSearch(""); }}
+      title={`Quest hinzufügen – ${moment(selectedDate).format("D. MMM")}`}
+    >
+      {/* Search input */}
+      <div className="relative mb-2">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+        <input
+          type="text"
+          placeholder="Challenge suchen…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="w-full text-xs bg-background border border-white/10 rounded-xl pl-8 pr-3 py-2.5 text-foreground placeholder:text-muted-foreground outline-none focus:border-violet-500/50"
+          autoFocus
+        />
+      </div>
+      <div className="max-h-[40vh] overflow-y-auto space-y-1 no-scrollbar">
+        {filteredTemplates.slice(0, 25).map(t => (
+          <button key={t.id} onClick={() => addPlan(t)}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-background border border-white/10 hover:border-violet-500/40 active:bg-white/5 transition-colors text-left">
+            <span className="text-lg leading-none">{CAT_EMOJIS[t.category] || "⚡"}</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-foreground truncate">{t.title}</p>
+              <p className="text-[10px] text-muted-foreground">{t.estimated_minutes}min · {t.difficulty}</p>
+            </div>
+            <Plus className="w-4 h-4 text-violet-400 shrink-0" />
+          </button>
+        ))}
+        {filteredTemplates.length === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-6">Keine Challenges gefunden</p>
+        )}
+      </div>
+    </BottomSheet>
   );
 }
