@@ -250,7 +250,7 @@ export default function Characters() {
             { key: "collection", label: `Sammlung (${owned.length})` },
             { key: "pull", label: "✨ Ziehen" }
           ].map(t => (
-            <button key={t.key} onClick={() => setTab(t.key)}
+            <button key={t.key} onClick={() => { setTab(t.key); saveTab("Characters", t.key); }}
               className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${tab === t.key ? "bg-violet-600 text-white" : "text-muted-foreground hover:text-foreground"}`}>
               {t.label}
             </button>
