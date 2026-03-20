@@ -262,43 +262,18 @@ export default function Profile() {
           </p>
           <button
             onClick={() => base44.auth.logout("/")}
+            aria-label="Abmelden"
             className="w-full py-3.5 rounded-2xl text-sm font-semibold text-red-400 hover:bg-red-950/30 border border-transparent hover:border-red-900/40 transition-all flex items-center justify-center gap-2"
           >
             <LogOut className="w-4 h-4" /> Abmelden
           </button>
-          {!showDeleteConfirm ? (
-            <button
-              onClick={() => setShowDeleteConfirm(true)}
-              className="w-full py-3.5 rounded-2xl text-sm font-semibold text-muted-foreground hover:text-red-400 border border-transparent hover:border-red-900/30 transition-all flex items-center justify-center gap-2"
-            >
-              <Trash2 className="w-4 h-4" /> Konto löschen
-            </button>
-          ) : (
-            <div className="bg-red-950/30 border border-red-900/50 rounded-2xl p-4 space-y-3">
-              <p className="text-sm font-bold text-red-400 text-center">Konto wirklich löschen?</p>
-              <p className="text-xs text-muted-foreground text-center">Alle deine Daten (Profil, Quests, Charaktere) werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.</p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setShowDeleteConfirm(false)}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-card border border-white/10 text-foreground"
-                >
-                  Abbrechen
-                </button>
-                <button
-                  onClick={async () => {
-                    if (!user || !profile) return;
-                    await Promise.all([
-                      base44.entities.UserProfile.delete(profile.id),
-                    ]);
-                    base44.auth.logout("/");
-                  }}
-                  className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-red-600 text-white"
-                >
-                  Ja, löschen
-                </button>
-              </div>
-            </div>
-          )}
+          <button
+            onClick={() => setShowDeleteSheet(true)}
+            aria-label="Konto löschen"
+            className="w-full py-3.5 rounded-2xl text-sm font-semibold text-muted-foreground hover:text-red-400 border border-transparent hover:border-red-900/30 transition-all flex items-center justify-center gap-2"
+          >
+            <Trash2 className="w-4 h-4" /> Konto löschen
+          </button>
         </div>
       </div>
 
