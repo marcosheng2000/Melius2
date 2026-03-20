@@ -27,10 +27,10 @@ const DIFF_COLOR = {
 };
 
 export default function Coach() {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [todayQuests, setTodayQuests] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [userReady, setUserReady] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [timerOpen, setTimerOpen] = useState(false);
@@ -38,6 +38,7 @@ export default function Coach() {
   const [showInput, setShowInput] = useState(false);
 
   const today = moment().format("YYYY-MM-DD");
+  const QUESTS_KEY = ["coach-quests", user?.email, today];
 
   useEffect(() => { init(); }, []);
 
@@ -46,27 +47,92 @@ export default function Coach() {
     setUser(u);
     const profiles = await UserProfileRepo.filter({ created_by: u.email });
     if (profiles.length > 0) setProfile(profiles[0]);
-
-    const quests = await DailyChallengeRepo.filter({ user_email: u.email, date: today }, "-created_date", 20);
-    setTodayQuests(quests);
-    setLoading(false);
-
-    // Automatisch generieren wenn noch keine Quests vorhanden
-    if (quests.length === 0 && profiles.length > 0) {
-      generateNew(u, profiles[0]);
-    }
+    setUserReady(true);
   };
+
+  // React Query for quests
+  const { data: todayQuests = [], isLoading } = useQuery({
+    queryKey: QUESTS_KEY,
+    queryFn: () => DailyChallengeRepo.filter({ user_email: user.email, date: today }, "-created_date", 20),
+    enabled: !!user,
+    onSuccess: (quests) => {
+      if (quests.length === 0 && profile) generateNew(user, profile);
+    },
+  });
+
+  const startMutation = useMutation({
+    mutationFn: (id) => startChallenge(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: QUESTS_KEY });
+      const prev = queryClient.getQueryData(QUESTS_KEY);
+      queryClient.setQueryData(QUESTS_KEY, old =>
+        (old || []).map(c => c.id === id ? { ...c, status: "in_progress" } : c)
+      );
+      return { prev };
+    },
+    onError: (_err, _id, ctx) => {
+      queryClient.setQueryData(QUESTS_KEY, ctx.prev);
+      setActiveChallenge(null);
+      setTimerOpen(false);
+    },
+  });
+
+  const abortMutation = useMutation({
+    mutationFn: (id) => DailyChallengeRepo.update(id, { status: "pending" }),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: QUESTS_KEY });
+      const prev = queryClient.getQueryData(QUESTS_KEY);
+      queryClient.setQueryData(QUESTS_KEY, old =>
+        (old || []).map(c => c.id === id ? { ...c, status: "pending" } : c)
+      );
+      return { prev };
+    },
+    onError: (_err, _id, ctx) => {
+      queryClient.setQueryData(QUESTS_KEY, ctx.prev);
+    },
+  });
+
+  const completeMutation = useMutation({
+    mutationFn: ({ challenge }) => completeChallenge({ challenge, profile, user, today }),
+    onMutate: async ({ challenge }) => {
+      await queryClient.cancelQueries({ queryKey: QUESTS_KEY });
+      const prev = queryClient.getQueryData(QUESTS_KEY);
+      queryClient.setQueryData(QUESTS_KEY, old =>
+        (old || []).map(c => c.id === challenge.id ? { ...c, status: "completed" } : c)
+      );
+      return { prev };
+    },
+    onSuccess: ({ updatedProfile, coinsEarned, levelRewards, newLevel }) => {
+      setProfile(updatedProfile);
+      // Update coin_reward with actual earned amount
+      queryClient.setQueryData(QUESTS_KEY, old =>
+        (old || []).map(c => c.id === activeChallenge?.id ? { ...c, status: "completed", coin_reward: coinsEarned } : c)
+      );
+      if (levelRewards?.length > 0) {
+        setTimeout(() => {
+          toast.success(`🎉 Level Up! Du bist jetzt Level ${newLevel}!`, { duration: 4000 });
+          levelRewards.forEach((r, i) => {
+            setTimeout(() => {
+              if (r.type === "coins") toast.success(`💰 Level-Belohnung: +${r.amount} Coins!`, { duration: 3000 });
+              if (r.type === "character") toast.success(`🐾 Neuer Charakter freigeschaltet: ${r.name}!`, { duration: 4000 });
+            }, (i + 1) * 800);
+          });
+        }, 500);
+      }
+    },
+    onError: (_err, _vars, ctx) => {
+      queryClient.setQueryData(QUESTS_KEY, ctx.prev);
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: QUESTS_KEY });
+    },
+  });
 
   const generateNew = async (u = user, prof = profile) => {
     if (!u || !prof) return;
     setGenerating(true);
-    const quest = await generateCoachQuest({
-      user: u,
-      profile: prof,
-      extraContext: extraInput.trim(),
-    });
-    const saved = await saveCoachQuest(quest);
-    // Auch als DailyChallenge hinzufügen
+    const quest = await generateCoachQuest({ user: u, profile: prof, extraContext: extraInput.trim() });
+    await saveCoachQuest(quest);
     const dc = await DailyChallengeRepo.create({
       user_email: quest.user_email,
       date: quest.planned_date,
@@ -80,7 +146,7 @@ export default function Coach() {
       status: "pending",
       template_id: "coach_generated",
     });
-    setTodayQuests(prev => [dc, ...prev]);
+    queryClient.setQueryData(QUESTS_KEY, old => [dc, ...(old || [])]);
     setGenerating(false);
     setExtraInput("");
     setShowInput(false);
@@ -93,65 +159,30 @@ export default function Coach() {
       setTimerOpen(true);
       return;
     }
-    // Optimistic update – UI reagiert sofort
     const started = { ...challenge, status: "in_progress" };
-    setTodayQuests(prev => prev.map(c => c.id === challenge.id ? started : c));
     setActiveChallenge(started);
     setTimerOpen(true);
-    // Persist im Hintergrund
-    startChallenge(challenge.id).catch(() => {
-      // Rollback bei Fehler
-      setTodayQuests(prev => prev.map(c => c.id === challenge.id ? challenge : c));
-      setActiveChallenge(null);
-      setTimerOpen(false);
-    });
+    startMutation.mutate(challenge.id);
   };
 
   const handleTimerComplete = async () => {
     if (!activeChallenge || !profile) return;
-    const { updatedProfile, coinsEarned, levelRewards, newLevel, oldLevel } = await completeChallenge({
-      challenge: activeChallenge,
-      profile,
-      user,
-      today,
-    });
-    setProfile(updatedProfile);
-    setTodayQuests(prev => prev.map(c =>
-      c.id === activeChallenge.id ? { ...c, status: "completed", coin_reward: coinsEarned } : c
-    ));
+    completeMutation.mutate({ challenge: activeChallenge });
     setActiveChallenge(null);
     setTimerOpen(false);
-
-    // Level-Up Toasts
-    if (levelRewards && levelRewards.length > 0) {
-      setTimeout(() => {
-        toast.success(`🎉 Level Up! Du bist jetzt Level ${newLevel}!`, { duration: 4000 });
-        levelRewards.forEach((r, i) => {
-          setTimeout(() => {
-            if (r.type === "coins") toast.success(`💰 Level-Belohnung: +${r.amount} Coins!`, { duration: 3000 });
-            if (r.type === "character") toast.success(`🐾 Neuer Charakter freigeschaltet: ${r.name}!`, { duration: 4000 });
-          }, (i + 1) * 800);
-        });
-      }, 500);
-    }
   };
 
-  // Timer minimieren – Quest bleibt aktiv, kein anderes Quest kann gestartet werden
-  const handleTimerMinimize = () => {
-    setTimerOpen(false);
-  };
+  const handleTimerMinimize = () => setTimerOpen(false);
 
-  // Quest abbrechen – Quest zurück auf pending, activeChallenge leeren
   const handleTimerAbort = async () => {
     if (activeChallenge) {
-      await DailyChallengeRepo.update(activeChallenge.id, { status: "pending" });
-      setTodayQuests(prev => prev.map(c => c.id === activeChallenge.id ? { ...c, status: "pending" } : c));
+      abortMutation.mutate(activeChallenge.id);
     }
     setActiveChallenge(null);
     setTimerOpen(false);
   };
 
-  if (loading) {
+  if (isLoading || !userReady) {
     return (
       <div className="flex items-center justify-center min-h-[70vh]">
         <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
@@ -163,8 +194,7 @@ export default function Coach() {
   const total = todayQuests.length;
 
   const handleRefresh = async () => {
-    const quests = await DailyChallengeRepo.filter({ user_email: user?.email, date: today }, "-created_date", 20);
-    setTodayQuests(quests);
+    await queryClient.invalidateQueries({ queryKey: QUESTS_KEY });
   };
 
   return (
