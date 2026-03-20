@@ -278,6 +278,7 @@ export default function Profile() {
           </button>
         </div>
       </div>
+      </PullToRefresh>
 
       {/* Kategorien Modal */}
       <AnimatePresence>
