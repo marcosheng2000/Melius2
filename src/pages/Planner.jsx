@@ -35,7 +35,7 @@ export default function Planner() {
   const [templates, setTemplates] = useState([]);
   const [currentMonth, setCurrentMonth] = useState(moment().startOf("month"));
   const [selectedDate, setSelectedDate] = useState(moment().format("YYYY-MM-DD"));
-  const [addingFor, setAddingFor] = useState(null);
+  const [showQuestPicker, setShowQuestPicker] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
