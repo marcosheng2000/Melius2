@@ -266,16 +266,19 @@ export default function Coach() {
           <div className="flex gap-2">
             <button
               onClick={() => setShowInput(o => !o)}
-              className={`flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl text-sm font-semibold border transition-all ${
+              aria-label={showInput ? "Kontext-Eingabe schließen" : "Kontext für Quest hinzufügen"}
+              aria-expanded={showInput}
+              className={`flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl text-sm font-semibold border transition-all min-h-[48px] min-w-[48px] ${
                 showInput ? "bg-violet-500/20 border-violet-500/40 text-violet-300" : "bg-card border-white/10 text-muted-foreground"
               }`}
             >
-              {showInput ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              {showInput ? <X className="w-4 h-4" aria-hidden="true" /> : <Plus className="w-4 h-4" aria-hidden="true" />}
             </button>
             <button
               onClick={() => generateNew()}
               disabled={generating}
-              className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold py-3 rounded-2xl text-sm transition-all disabled:opacity-60 shadow-lg shadow-violet-900/30"
+              aria-label="Neue Quest vom KI-Coach generieren"
+              className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold py-3 rounded-2xl text-sm transition-all disabled:opacity-60 shadow-lg shadow-violet-900/30 min-h-[48px]"
             >
               {generating ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> Quest wird erstellt…</>
