@@ -94,7 +94,7 @@ export default function Layout({ children, currentPageName }) {
       )}
 
       {/* Page content with transitions */}
-      <main className={`flex-1 ${!hideNav ? "pb-32" : ""}`}>
+      <main className={`flex-1 ${!hideNav ? "pb-36" : ""}`}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={currentPageName}
