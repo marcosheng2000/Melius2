@@ -539,7 +539,13 @@ export default function Characters() {
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-black text-foreground">✨ Ziehungs-Ergebnis</h2>
-                <button onClick={() => setPullResult(null)}><X className="w-5 h-5 text-muted-foreground" /></button>
+                <button
+                  onClick={() => setPullResult(null)}
+                  aria-label="Ergebnis schließen"
+                  className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-white/5 transition-colors -mr-2"
+                >
+                  <X className="w-5 h-5 text-muted-foreground" />
+                </button>
               </div>
 
               {pullResult.some(c => c.isDuplicate) && (
