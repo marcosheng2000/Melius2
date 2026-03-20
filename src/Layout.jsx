@@ -128,15 +128,17 @@ export default function Layout({ children, currentPageName }) {
         </header>
       )}
 
-      {/* Page content with transitions */}
-      <main className={`flex-1 ${!hideNav ? "pb-36" : ""}`}>
-        <AnimatePresence mode="wait" initial={false}>
+      {/* Page content with iOS-style directional slide transitions */}
+      <main className={`flex-1 overflow-hidden ${!hideNav ? "pb-36" : ""}`}>
+        <AnimatePresence mode="wait" initial={false} custom={slideDir}>
           <motion.div
             key={currentPageName}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
+            custom={slideDir}
+            initial={slideDir === "back" ? slideVariants.enterBack : slideVariants.enterForward}
+            animate={slideDir === "back" ? slideVariants.centerBack : slideVariants.centerForward}
+            exit={slideDir === "back" ? slideVariants.exitBack : slideVariants.exitForward}
+            transition={{ duration: 0.28, ease: [0.32, 0, 0.67, 0] }}
+            style={{ willChange: "transform, opacity" }}
           >
             {children}
           </motion.div>
