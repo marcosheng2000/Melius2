@@ -95,8 +95,7 @@ export default function Home() {
   const xpPct = Math.min(100, Math.round((currentXP / xpForLevel) * 100));
 
   return (
-    <PullToRefresh onRefresh={handleRefresh}>
-    <div
+    <PullToRefresh onRefresh={handleRefresh}><div
       ref={containerRef}
       onScroll={e => setScroll("Home", e.currentTarget.scrollTop)}
       className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5"
