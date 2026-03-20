@@ -80,10 +80,11 @@ function CompanionCard({ uc, charDef, isActive, onSelect }) {
 }
 
 export default function Characters() {
+  const { getTab, setTab: saveTab } = useTabState();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [owned, setOwned] = useState([]);
-  const [tab, setTab] = useState("collection");
+  const [tab, setTab] = useState(() => getTab("Characters") ?? "collection");
   const [pulling, setPulling] = useState(false);
   const [pullResult, setPullResult] = useState(null);
   const [loading, setLoading] = useState(true);
