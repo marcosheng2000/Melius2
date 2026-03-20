@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
@@ -9,6 +9,8 @@ import moment from "moment";
 import "moment/locale/de";
 import StatPill from "@/components/home/StatPill";
 import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
+import PullToRefresh from "@/components/ui/PullToRefresh";
+import { useTabState } from "@/lib/TabStateContext";
 
 moment.locale("de");
 
