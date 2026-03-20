@@ -7,6 +7,7 @@ import { UserProfileRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { useTheme } from "@/lib/ThemeContext";
 import { useTabState } from "@/lib/TabStateContext";
+import { useLocation } from "react-router-dom";
 import {
   Home, Target, TrendingUp, ShoppingBag, User, Flame, Coins, Shield, Sun, Moon, Calendar, Sparkles
 } from "lucide-react";
