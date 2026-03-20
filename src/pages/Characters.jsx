@@ -305,6 +305,7 @@ export default function Characters() {
                 </div>
               </button>
               <button onClick={() => handlePull(10)} disabled={pulling || (profile?.coin_balance || 0) < PULL_COSTS.multi}
+                aria-label={`10 Charaktere ziehen für ${PULL_COSTS.multi} Coins`}
                 className="bg-gradient-to-br from-violet-600/20 to-indigo-600/20 border border-violet-500/40 hover:border-violet-500/70 rounded-2xl p-4 text-center space-y-2 disabled:opacity-40 transition-all relative overflow-hidden">
                 <div className="absolute top-2 right-2 bg-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">-10%</div>
                 <p className="text-2xl">🎰</p>
