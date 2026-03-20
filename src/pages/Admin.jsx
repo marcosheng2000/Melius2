@@ -119,8 +119,8 @@ function EntityDrawer({ open, onClose, fields, entity, item, onSave }) {
       >
         <div className="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between">
           <h3 className="font-bold text-slate-800">{item ? "Bearbeiten" : "Neu erstellen"}</h3>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200">
-            <X className="w-4 h-4 text-slate-500" />
+          <button onClick={onClose} aria-label="Schließen" className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200">
+            <X className="w-4 h-4 text-slate-500" aria-hidden="true" />
           </button>
         </div>
 
