@@ -65,6 +65,32 @@ function StepName({ data, setData }) {
   );
 }
 
+// Step 0b: User ID
+function StepUserId({ data, setData }) {
+  const suggested = (data.display_name.toLowerCase().replace(/\s+/g, "") + Math.floor(1000 + Math.random() * 9000)).slice(0, 16);
+  return (
+    <div className="space-y-4">
+      <label className="block">
+        <span className="text-sm font-medium text-slate-600 mb-2 block">Wähle deine Nutzer-ID</span>
+        <div className="relative">
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-violet-400 font-bold">#</span>
+          <input
+            type="text"
+            value={data.custom_user_id ?? ""}
+            onChange={e => setData(d => ({ ...d, custom_user_id: e.target.value.toLowerCase().replace(/\s+/g, "").slice(0, 20) }))}
+            placeholder={suggested}
+            className="w-full pl-8 pr-4 py-3.5 rounded-2xl border border-white/10 bg-card text-foreground text-base font-medium focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all"
+          />
+        </div>
+      </label>
+      <p className="text-xs text-muted-foreground text-center">
+        Deine ID ist öffentlich sichtbar und kann von Freunden zur Suche genutzt werden.<br />
+        Leer lassen für automatische Vergabe.
+      </p>
+    </div>
+  );
+}
+
 // Step 1: 20 Categories
 function StepCategories({ data, setData }) {
   const toggle = (id) => {
@@ -261,6 +287,7 @@ export default function Onboarding() {
   const [user, setUser] = useState(null);
   const [data, setData] = useState({
     display_name: "",
+    custom_user_id: "",
     goals: [],
     personal_text: "",
     daily_minutes: 10,
@@ -320,6 +347,12 @@ Antworte NUR mit einem JSON-Objekt. Kein Markdown, kein Text davor oder danach.`
       sub: "Lass uns deinen persönlichen Plan erstellen. Das dauert nur 2 Minuten.",
       content: <StepName data={data} setData={setData} />,
       valid: data.display_name.trim().length > 0,
+    },
+    {
+      title: "Deine Nutzer-ID",
+      sub: "Mit dieser ID können dich Freunde in der Community finden.",
+      content: <StepUserId data={data} setData={setData} />,
+      valid: true,
     },
     {
       title: "Was interessiert dich?",
