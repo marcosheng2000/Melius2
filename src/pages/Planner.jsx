@@ -133,15 +133,21 @@ export default function Planner() {
           <h1 className="text-2xl font-bold text-foreground mt-1">Kalender</h1>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setCurrentMonth(m => moment(m).subtract(1, "month").startOf("month"))}
-            className="w-8 h-8 rounded-full bg-card border border-white/10 flex items-center justify-center hover:border-violet-500/40 transition-colors">
+          <button
+            onClick={() => setCurrentMonth(m => moment(m).subtract(1, "month").startOf("month"))}
+            aria-label="Vorheriger Monat"
+            className="w-11 h-11 rounded-full bg-card border border-white/10 flex items-center justify-center hover:border-violet-500/40 transition-colors"
+          >
             <ChevronLeft className="w-4 h-4 text-muted-foreground" />
           </button>
           <span className="text-sm font-bold text-foreground min-w-[100px] text-center">
             {currentMonth.format("MMMM YYYY")}
           </span>
-          <button onClick={() => setCurrentMonth(m => moment(m).add(1, "month").startOf("month"))}
-            className="w-8 h-8 rounded-full bg-card border border-white/10 flex items-center justify-center hover:border-violet-500/40 transition-colors">
+          <button
+            onClick={() => setCurrentMonth(m => moment(m).add(1, "month").startOf("month"))}
+            aria-label="Nächster Monat"
+            className="w-11 h-11 rounded-full bg-card border border-white/10 flex items-center justify-center hover:border-violet-500/40 transition-colors"
+          >
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </button>
         </div>
