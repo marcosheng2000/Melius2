@@ -95,7 +95,12 @@ export default function Home() {
   const xpPct = Math.min(100, Math.round((currentXP / xpForLevel) * 100));
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
+    <PullToRefresh onRefresh={handleRefresh}>
+    <div
+      ref={containerRef}
+      onScroll={e => setScroll("Home", e.currentTarget.scrollTop)}
+      className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5"
+    >
 
       {/* Begrüßung */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
