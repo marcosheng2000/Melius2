@@ -365,24 +365,45 @@ export default function Characters() {
               </>
             )}
 
-            {/* Nicht-freigeschaltete Slots */}
-            {CHARACTERS.filter(c => !ownedIds.has(c.id) && !c.levelUnlock).length > 0 && (
-              <div>
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3">Noch nicht entdeckt</p>
-                <div className="grid grid-cols-3 gap-3">
-                  {CHARACTERS.filter(c => !ownedIds.has(c.id) && c.stage === 1 && !c.levelUnlock).slice(0, 6).map(char => {
-                    const r = RARITY[char.rarity];
-                    return (
-                      <div key={char.id} className="bg-card border border-white/10 rounded-2xl p-3 text-center space-y-1.5 opacity-40">
-                        <p className="text-3xl leading-none">❓</p>
-                        <p className="text-[11px] font-black text-muted-foreground">???</p>
-                        <p className={`text-[9px] font-bold ${r.color}`}>{r.label}</p>
-                      </div>
-                    );
-                  })}
+            {/* Nicht-entdeckte Charaktere als Silhouetten */}
+            {(() => {
+              const unownedChars = CHARACTERS.filter(c => !ownedIds.has(c.id) && !c.levelUnlock);
+              if (unownedChars.length === 0) return null;
+              return (
+                <div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="h-px flex-1 bg-white/10" />
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest px-2">Noch nicht entdeckt ({unownedChars.length})</p>
+                    <div className="h-px flex-1 bg-white/10" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {unownedChars.map(char => {
+                      const r = RARITY[char.rarity];
+                      return (
+                        <div key={char.id} className={`relative rounded-2xl p-4 border ${r.border} bg-slate-800/40`}>
+                          {/* Silhouette */}
+                          <div className="relative w-20 h-20 mx-auto mb-1">
+                            <img
+                              src={char.image}
+                              alt="???"
+                              className="w-20 h-20 object-contain"
+                              style={{ filter: "brightness(0) saturate(100%)", opacity: 0.35 }}
+                            />
+                          </div>
+                          <p className="text-center text-sm font-black text-muted-foreground mt-1">???</p>
+                          <p className={`text-center text-[10px] font-bold ${r.color}`}>{r.label}</p>
+                          <div className="flex justify-center gap-0.5 mt-1">
+                            {Array.from({ length: char.stage }).map((_, i) => (
+                              <Star key={i} className="w-2.5 h-2.5 text-slate-600 fill-slate-600" />
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         )}
       </div>
