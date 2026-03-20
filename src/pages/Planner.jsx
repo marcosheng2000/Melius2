@@ -6,7 +6,7 @@ import "moment/locale/de";
 import { base44 } from "@/api/base44Client";
 import { UserProfileRepo, ChallengeTemplateRepo } from "@/services/db";
 import auth from "@/services/auth";
-import BottomSheet, { BottomSheetOption } from "@/components/ui/BottomSheet";
+import BottomSheet from "@/components/ui/BottomSheet";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 
 moment.locale("de");
