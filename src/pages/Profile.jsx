@@ -45,7 +45,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [showCatModal, setShowCatModal] = useState(false);
   const [showDeleteSheet, setShowDeleteSheet] = useState(false);
-  const { theme, toggleTheme } = useTheme();
+
 
   useEffect(() => { loadData(); }, []);
 
