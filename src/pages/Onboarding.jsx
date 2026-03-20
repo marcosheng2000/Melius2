@@ -364,8 +364,12 @@ Antworte NUR mit einem JSON-Objekt. Kein Markdown, kein Text davor oder danach.`
 
   const handleFinish = async () => {
     setSaving(true);
+    // Generate a unique user_id: chosen custom or auto-generated
+    const generatedId = data.custom_user_id?.trim() || 
+      (data.display_name.toLowerCase().replace(/\s+/g, "") + Math.floor(1000 + Math.random() * 9000));
     await base44.entities.UserProfile.create({
       display_name: data.display_name,
+      user_id: generatedId,
       goals: data.goals,
       personal_text: data.personal_text || "",
       ai_analysis: aiAnalysis || {},
