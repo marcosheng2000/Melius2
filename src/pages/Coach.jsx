@@ -361,13 +361,14 @@ export default function Coach() {
                   <button
                     onClick={() => handleStart(quest)}
                     disabled={isBlocked}
-                    className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                    aria-label={isActive ? `${quest.title} fortfahren` : `${quest.title} starten`}
+                    className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all min-h-[48px] ${
                       isActive
                         ? "bg-violet-500/40 border border-violet-500/60 text-violet-200 shadow shadow-violet-900/30"
                         : "bg-violet-600/20 border border-violet-700/40 text-violet-300 hover:bg-violet-600/40"
                     }`}
                   >
-                    <Play className="w-3.5 h-3.5" />
+                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
                     {isActive ? "Fortfahren" : "Starten"}
                   </button>
                 )}
