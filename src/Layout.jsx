@@ -110,11 +110,9 @@ export default function Layout({ children, currentPageName }) {
 
       {/* Bottom Nav */}
       {!hideNav && (
-        <nav className="fixed bottom-4 left-0 right-0 z-50 flex justify-center px-4">
-          <div
-            className="bg-card/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl w-full max-w-lg"
-            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-          >
+        <nav className="fixed bottom-0 left-0 right-0 z-50 flex justify-center px-4 pb-4"
+          style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 16px)" }}>
+          <div className="bg-card/95 backdrop-blur-xl border border-white/10 shadow-2xl rounded-2xl w-full max-w-lg">
             <div className="flex items-center justify-around px-2 h-[68px]">
               {navItems.map((item) => {
                 const isActive = currentPageName === item.page;
