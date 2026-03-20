@@ -113,9 +113,10 @@ export function getEvolutionChain(id) {
 /**
  * Zieht n zufällige Charaktere basierend auf Seltenheits-Gewichtung.
  * Legendäre Charaktere mit levelUnlock > 0 sind aus dem Pull-Pool ausgeschlossen.
+ * Alle anderen Stage-1-Charaktere (inkl. solcher, die zu Legendären entwickeln) sind ziehbar.
  */
 export function pullCharacters(n = 1) {
-  const pool = CHARACTERS.filter(c => c.stage === 1 && !(c.rarity === "legendary" && c.levelUnlock > 0));
+  const pool = CHARACTERS.filter(c => c.stage === 1 && !(c.levelUnlock > 0));
   const weights = pool.map(c => RARITY[c.rarity]?.pullChance || 1);
   const totalWeight = weights.reduce((a, b) => a + b, 0);
 
