@@ -417,6 +417,7 @@ export default function Characters() {
           </div>
         )}
       </div>
+      </PullToRefresh>
 
       {/* Charakter-Detail Modal */}
       <AnimatePresence>
