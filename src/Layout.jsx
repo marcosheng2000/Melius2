@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
 import { UserProfileRepo } from "@/services/db";
@@ -92,9 +93,19 @@ export default function Layout({ children, currentPageName }) {
         </header>
       )}
 
-      {/* Page content */}
+      {/* Page content with transitions */}
       <main className={`flex-1 ${!hideNav ? "pb-32" : ""}`}>
-        {children}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={currentPageName}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+          >
+            {children}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* Bottom Nav */}
