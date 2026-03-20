@@ -69,6 +69,19 @@ export default function Home() {
     setLoading(false);
   };
 
+  const handleRefresh = async () => {
+    if (!user) return;
+    const [profiles, todayChallenges] = await Promise.all([
+      UserProfileRepo.filter({ created_by: user.email }),
+      DailyChallengeRepo.filter({ user_email: user.email, date: today }),
+    ]);
+    if (profiles.length > 0) setProfile(profiles[0]);
+    setTodayStats({
+      completed: todayChallenges.filter(c => c.status === "completed").length,
+      total: todayChallenges.length,
+    });
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[70vh]">
