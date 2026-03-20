@@ -429,7 +429,11 @@ export default function Characters() {
               transition={{ type: "spring", damping: 28, stiffness: 260 }}
               className="relative w-full max-w-lg bg-card border-t border-white/10 rounded-t-3xl p-6 pb-28 space-y-4 z-10"
             >
-              <button className="absolute top-4 right-4" onClick={() => setSelectedChar(null)}>
+              <button
+                className="absolute top-2 right-2 w-11 h-11 flex items-center justify-center rounded-xl hover:bg-white/5 transition-colors"
+                onClick={() => setSelectedChar(null)}
+                aria-label="Schließen"
+              >
                 <X className="w-5 h-5 text-muted-foreground" />
               </button>
 
