@@ -11,6 +11,7 @@ import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
 import { generateCoachQuest, saveCoachQuest } from "@/lib/coachQuestGenerator";
 import { completeChallenge, startChallenge } from "@/lib/rewardHandler";
 import TimerModal from "@/components/challenges/TimerModal";
+import QuestSkeleton from "@/components/ui/QuestSkeleton";
 import moment from "moment";
 import "moment/locale/de";
 
