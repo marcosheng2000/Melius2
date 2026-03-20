@@ -87,18 +87,23 @@ export default function Coach() {
 
   const handleStart = async (challenge) => {
     if (challenge.status === "completed") return;
-    // Wenn bereits eine andere Quest aktiv ist, nichts tun
     if (activeChallenge && activeChallenge.id !== challenge.id) return;
-    // Wenn diese Quest bereits läuft, Timer wieder aufmachen
     if (activeChallenge && activeChallenge.id === challenge.id) {
       setTimerOpen(true);
       return;
     }
-    await startChallenge(challenge.id);
+    // Optimistic update – UI reagiert sofort
     const started = { ...challenge, status: "in_progress" };
     setTodayQuests(prev => prev.map(c => c.id === challenge.id ? started : c));
     setActiveChallenge(started);
     setTimerOpen(true);
+    // Persist im Hintergrund
+    startChallenge(challenge.id).catch(() => {
+      // Rollback bei Fehler
+      setTodayQuests(prev => prev.map(c => c.id === challenge.id ? challenge : c));
+      setActiveChallenge(null);
+      setTimerOpen(false);
+    });
   };
 
   const handleTimerComplete = async () => {
