@@ -200,6 +200,14 @@ export default function Characters() {
     setSelectedChar(null);
   };
 
+  const handleRefresh = async () => {
+    if (!user) return;
+    const ownedChars = await base44.entities.UserCharacter.filter({ user_email: user.email });
+    setOwned(ownedChars);
+    const profiles = await UserProfileRepo.filter({ created_by: user.email });
+    if (profiles.length > 0) setProfile(profiles[0]);
+  };
+
   const ownedIds = new Set(owned.map(o => o.character_id));
   const level = profile?.level || 1;
   const activeCompanionRecord = owned.find(o => o.id === profile?.active_companion_id);
