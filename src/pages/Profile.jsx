@@ -11,7 +11,7 @@ import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
 import DeleteAccountSheet from "@/components/profile/DeleteAccountSheet";
 import {
   Coins, Ticket, Crown, LogOut, ChevronRight,
-  Flame, Star, Trophy, Plus, Sun, Moon, Trash2
+  Flame, Star, Trophy, Plus, Sun, Moon, Trash2, Settings
 } from "lucide-react";
 
 const ALL_CATEGORIES_MAP = {
