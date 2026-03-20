@@ -156,8 +156,14 @@ export default function Coach() {
   const completed = todayQuests.filter(c => c.status === "completed").length;
   const total = todayQuests.length;
 
+  const handleRefresh = async () => {
+    const quests = await DailyChallengeRepo.filter({ user_email: user?.email, date: today }, "-created_date", 20);
+    setTodayQuests(quests);
+  };
+
   return (
     <>
+      <PullToRefresh onRefresh={handleRefresh}>
       <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
 
         {/* Header */}
@@ -334,6 +340,7 @@ export default function Coach() {
           )}
         </div>
       </div>
+      </PullToRefresh>
 
       {/* Floating Banner wenn Quest aktiv aber Timer minimiert */}
       {activeChallenge && !timerOpen && (
