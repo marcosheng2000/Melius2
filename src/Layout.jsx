@@ -19,10 +19,20 @@ const navItems = [
   { name: "Profil", icon: User, page: "Profile" },
 ];
 
+// Map pages to their parent tab
+const PAGE_TO_TAB = {
+  Home: "Home", Stats: "Home", SkillTree: "Home",
+  Planner: "Planner",
+  Characters: "Characters",
+  Coach: "Coach", Challenges: "Coach",
+  Profile: "Profile", Wallet: "Profile", Coupons: "Profile", Premium: "Profile", Shop: "Profile",
+};
+
 export default function Layout({ children, currentPageName }) {
   const [profile, setProfile] = useState(null);
   const [user, setUser] = useState(null);
   const { theme, toggleTheme } = useTheme();
+  const { pushHistory } = useTabState();
 
   useEffect(() => {
     loadUser();
