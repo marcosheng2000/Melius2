@@ -62,11 +62,10 @@ export default function Profile() {
     setLoading(false);
   };
 
-  const handleSaveCategories = async (newGoals) => {
-    // Optimistic update
-    setProfile(p => ({ ...p, goals: newGoals }));
+  const handleSaveCategories = async (newGoals, personalGoalsText) => {
+    setProfile(p => ({ ...p, goals: newGoals, personal_goals_text: personalGoalsText }));
     setShowCatModal(false);
-    await base44.entities.UserProfile.update(profile.id, { goals: newGoals });
+    await base44.entities.UserProfile.update(profile.id, { goals: newGoals, personal_goals_text: personalGoalsText });
   };
 
   if (loading) {
@@ -282,6 +281,7 @@ export default function Profile() {
         {showCatModal && (
           <AddCategoriesModal
             currentGoals={profile?.goals || []}
+            currentPersonalGoalsText={profile?.personal_goals_text || ""}
             onSave={handleSaveCategories}
             onClose={() => setShowCatModal(false)}
           />
