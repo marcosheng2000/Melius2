@@ -86,20 +86,21 @@ export default function Layout({ children, currentPageName }) {
               {/* Theme Toggle */}
               <button
                 onClick={toggleTheme}
-                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
-                title={theme === "dark" ? "Light Mode" : "Dark Mode"}
+                aria-label={theme === "dark" ? "Light Mode aktivieren" : "Dark Mode aktivieren"}
+                className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
               >
                 {theme === "dark"
-                  ? <Sun className="w-3.5 h-3.5 text-amber-300" />
-                  : <Moon className="w-3.5 h-3.5 text-slate-500" />
+                  ? <Sun className="w-4 h-4 text-amber-300" />
+                  : <Moon className="w-4 h-4 text-slate-500" />
                 }
               </button>
               {user?.role === "admin" && (
                 <Link
                   to={createPageUrl("Admin")}
-                  className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+                  aria-label="Admin-Bereich"
+                  className="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
                 >
-                  <Shield className="w-3.5 h-3.5 text-slate-300" />
+                  <Shield className="w-4 h-4 text-slate-300" />
                 </Link>
               )}
             </div>
