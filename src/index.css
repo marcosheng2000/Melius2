@@ -101,6 +101,13 @@
   }
 }
 
+/* Prevent text selection on interactive elements */
+button, a, nav, header, [role="tab"], .no-select {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
 /* Safe area for notch phones */
 .safe-pb {
   padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
