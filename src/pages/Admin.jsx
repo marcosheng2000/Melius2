@@ -222,7 +222,7 @@ export default function Admin() {
 
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5 overflow-y-auto">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center">
             <Shield className="w-4 h-4 text-slate-500" />
