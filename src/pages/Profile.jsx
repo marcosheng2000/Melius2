@@ -104,15 +104,15 @@ export default function Profile() {
             <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest">Dein Konto</p>
             <h1 className="text-2xl font-bold text-foreground mt-1">Profil</h1>
           </div>
-          {/* Dark/Light Toggle */}
-          <button
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Light Mode aktivieren" : "Dark Mode aktivieren"}
+          {/* Settings Button */}
+          <Link
+            to="/Settings"
+            aria-label="Einstellungen öffnen"
             className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-card border border-white/10 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
           >
-            {theme === "dark" ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-slate-500" />}
-            {theme === "dark" ? "Light" : "Dark"}
-          </button>
+            <Settings className="w-4 h-4" />
+            Einstellungen
+          </Link>
         </div>
 
         {/* Avatar + name */}
