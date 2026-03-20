@@ -244,7 +244,6 @@ export default function Home() {
           </div>
         </motion.div>
       )}
-    </div>
-    </PullToRefresh>
+    </div></PullToRefresh>
   );
 }
