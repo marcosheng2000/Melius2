@@ -160,6 +160,7 @@ export default function Profile() {
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Meine Kategorien</p>
             <button
               onClick={() => setShowCatModal(true)}
+              aria-label="Kategorien bearbeiten"
               className="flex items-center gap-1 text-xs font-semibold text-violet-400 hover:text-violet-300 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> Bearbeiten
