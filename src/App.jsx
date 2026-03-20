@@ -6,8 +6,7 @@ import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import Coach from './pages/Coach';
-import Characters from './pages/Characters.jsx';
-
+import Characters from './pages/Characters';
 import Stats from './pages/Stats';
 import SkillTree from './pages/SkillTree';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
