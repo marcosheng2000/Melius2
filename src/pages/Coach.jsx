@@ -185,8 +185,13 @@ export default function Coach() {
 
   if (isLoading || !userReady) {
     return (
-      <div className="flex items-center justify-center min-h-[70vh]">
-        <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
+        <div className="space-y-1 animate-pulse">
+          <div className="h-3 w-24 bg-white/10 rounded-full" />
+          <div className="h-7 w-48 bg-white/10 rounded-xl" />
+          <div className="h-3 w-36 bg-white/8 rounded-full" />
+        </div>
+        <QuestSkeleton count={3} />
       </div>
     );
   }
