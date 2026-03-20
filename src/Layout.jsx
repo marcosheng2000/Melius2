@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
 import { UserProfileRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { useTheme } from "@/lib/ThemeContext";
-import { useTabState } from "@/lib/TabStateContext";
 import {
   Home, Target, User, Flame, Coins, Shield, Sun, Moon, Calendar, Sparkles
 } from "lucide-react";
@@ -40,30 +39,56 @@ export default function Layout({ children, currentPageName }) {
   const [profile, setProfile] = useState(null);
   const [user, setUser] = useState(null);
   const { theme, toggleTheme } = useTheme();
-  const { pushHistory, getHistory } = useTabState();
-  const prevDepthRef = useRef(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const prevPathRef = useRef(null);
   const [slideDir, setSlideDir] = useState("forward");
 
-  // Android hardware back button: detect popstate = going back
+  // Sync slide direction with React Router navigation action
+  // "forward" on push, "back" on pop (Android back button or browser back)
+  useEffect(() => {
+    // We detect "back" navigation by comparing history stack depth via key changes.
+    // useLocation().key changes on every navigation; we track using a history key stack.
+    return () => {}; // cleanup placeholder
+  }, []);
+
+  useEffect(() => {
+    const prevPath = prevPathRef.current;
+    const currPath = location.pathname;
+
+    if (prevPath === null) {
+      setSlideDir("forward");
+    } else {
+      // Determine direction: if navigating to a "parent" tab page, treat as back
+      const currPage = currPath.replace("/", "") || "Home";
+      const prevPage = prevPath.replace("/", "") || "Home";
+      const currTab = PAGE_TO_TAB[currPage] ?? currPage;
+      const prevTab = PAGE_TO_TAB[prevPage] ?? prevPage;
+
+      // If we're going to the root of a tab section (e.g. Profile -> Shop is forward, Shop -> Profile is back)
+      const tabOrder = ["Planner", "Characters", "Home", "Coach", "Profile"];
+      const currTabIdx = tabOrder.indexOf(currTab);
+      const prevTabIdx = tabOrder.indexOf(prevTab);
+
+      // Sub-pages within same tab are always "forward"; going back to tab root is "back"
+      if (currTab === prevTab && currPage !== prevPage) {
+        // Heuristic: shorter path = going back
+        setSlideDir(currPath.length < prevPath.length ? "back" : "forward");
+      } else {
+        setSlideDir("forward");
+      }
+    }
+
+    prevPathRef.current = location.pathname;
+    loadUser();
+  }, [location.pathname]);
+
+  // Android hardware back button: intercept popstate and set direction before React Router handles it
   useEffect(() => {
     const handlePopState = () => setSlideDir("back");
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
-
-  useEffect(() => {
-    const tabKey = PAGE_TO_TAB[currentPageName] ?? currentPageName;
-    const prevDepth = getHistory(tabKey).length;
-    pushHistory(tabKey, `/${currentPageName}`);
-    const newDepth = getHistory(tabKey).length;
-    if (prevDepthRef.current !== null && newDepth <= prevDepthRef.current) {
-      setSlideDir("back");
-    } else {
-      setSlideDir("forward");
-    }
-    prevDepthRef.current = newDepth;
-    loadUser();
-  }, [currentPageName]);
 
   const loadUser = async () => {
     try {
@@ -143,7 +168,7 @@ export default function Layout({ children, currentPageName }) {
       <main className={`flex-1 overflow-hidden ${!hideNav ? "pb-36" : ""}`}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={currentPageName}
+            key={location.pathname}
             initial={slideDir === "back" ? slideVariants.enterBack : slideVariants.enterForward}
             animate={slideDir === "back" ? slideVariants.centerBack : slideVariants.centerForward}
             exit={slideDir === "back" ? slideVariants.exitBack : slideVariants.exitForward}
@@ -166,13 +191,14 @@ export default function Layout({ children, currentPageName }) {
           <div className="bg-card/95 backdrop-blur-xl border-t border-white/8 shadow-2xl w-full">
             <div className="max-w-lg mx-auto flex items-end justify-around px-2 h-[72px]">
               {navItems.map((item) => {
+                const targetPath = `/${item.page}`;
                 const isActive = currentPageName === item.page || PAGE_TO_TAB[currentPageName] === item.page;
 
                 if (item.isCenter) {
                   return (
                     <Link
                       key={item.page}
-                      to={createPageUrl(item.page)}
+                      to={targetPath}
                       aria-label={`${item.name}${isActive ? " (aktiv)" : ""}`}
                       aria-current={isActive ? "page" : undefined}
                       className="flex flex-col items-center justify-end gap-1 flex-1 pb-2 -mt-6"
@@ -197,7 +223,7 @@ export default function Layout({ children, currentPageName }) {
                 return (
                   <Link
                     key={item.page}
-                    to={createPageUrl(item.page)}
+                    to={targetPath}
                     aria-label={`${item.name}${isActive ? " (aktiv)" : ""}`}
                     aria-current={isActive ? "page" : undefined}
                     className="flex flex-col items-center justify-end gap-1 flex-1 pb-2 pt-2 min-h-[56px]"

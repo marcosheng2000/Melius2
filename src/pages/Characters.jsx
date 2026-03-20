@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTabState } from "@/lib/TabStateContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { Coins, Star, X, Lock, Heart, Swords, Zap, ArrowUp } from "lucide-react";
@@ -9,7 +10,6 @@ import PullToRefresh from "@/components/ui/PullToRefresh";
 import { CHARACTERS, RARITY, PULL_COSTS, DUPLICATE_REFUND, BOND_XP_TO_EVOLVE, pullCharacters } from "@/lib/characters";
 import { toast } from "sonner";
 
-// Bond-XP pro Quest
 const BOND_XP_PER_QUEST = 1;
 
 function CompanionCard({ uc, charDef, isActive, onSelect }) {
@@ -44,7 +44,6 @@ function CompanionCard({ uc, charDef, isActive, onSelect }) {
       )}
 
       <img src={charDef.image} alt={charDef.name} className="w-20 h-20 object-contain mx-auto" />
-
       <p className="text-center text-sm font-black text-foreground mt-1">{charDef.name}</p>
       <p className={`text-center text-[10px] font-bold ${r.color}`}>{r.label}</p>
 
@@ -54,7 +53,6 @@ function CompanionCard({ uc, charDef, isActive, onSelect }) {
         ))}
       </div>
 
-      {/* Bond XP Bar */}
       {xpNeeded && (
         <div className="mt-2">
           <div className="flex justify-between text-[9px] text-muted-foreground mb-0.5">
@@ -81,132 +79,179 @@ function CompanionCard({ uc, charDef, isActive, onSelect }) {
 }
 
 export default function Characters() {
+  const queryClient = useQueryClient();
   const { getTab, setTab: saveTab } = useTabState();
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
-  const [owned, setOwned] = useState([]);
   const [tab, setTab] = useState(() => getTab("Characters") ?? "collection");
-  const [pulling, setPulling] = useState(false);
   const [pullResult, setPullResult] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [selectedChar, setSelectedChar] = useState(null);
 
-  useEffect(() => { init(); }, []);
+  // Fetch user once
+  const { data: user } = useQuery({
+    queryKey: ["auth-user"],
+    queryFn: () => auth.me(),
+    staleTime: Infinity,
+  });
 
-  const init = async () => {
-    const u = await auth.me();
-    setUser(u);
-    const profiles = await UserProfileRepo.filter({ created_by: u.email });
-    if (profiles.length > 0) setProfile(profiles[0]);
-    const ownedChars = await base44.entities.UserCharacter.filter({ user_email: u.email });
-    setOwned(ownedChars);
-    setLoading(false);
-  };
+  // Fetch profile
+  const { data: profile } = useQuery({
+    queryKey: ["profile", user?.email],
+    queryFn: () => UserProfileRepo.filter({ created_by: user.email }).then(r => r[0] ?? null),
+    enabled: !!user,
+  });
 
-  const handlePull = async (count) => {
+  // Fetch owned characters
+  const { data: owned = [], isLoading } = useQuery({
+    queryKey: ["characters", user?.email],
+    queryFn: () => base44.entities.UserCharacter.filter({ user_email: user.email }),
+    enabled: !!user,
+  });
+
+  // Pull mutation with optimistic updates
+  const pullMutation = useMutation({
+    mutationFn: async ({ count, cost }) => {
+      const results = pullCharacters(count);
+      let refundTotal = 0;
+      const newOwned = [];
+      const resultWithStatus = [];
+      const sessionOwnedIds = new Set(owned.map(o => o.character_id));
+
+      const isCharOrEvolutionOwned = (charId) => {
+        let c = CHARACTERS.find(x => x.id === charId);
+        while (c) {
+          if (sessionOwnedIds.has(c.id)) return true;
+          c = c.evolvesTo ? CHARACTERS.find(x => x.id === c.evolvesTo) : null;
+        }
+        return false;
+      };
+
+      for (const char of results) {
+        const isDuplicate = isCharOrEvolutionOwned(char.id);
+        if (isDuplicate) {
+          const refund = DUPLICATE_REFUND[char.rarity] || 20;
+          refundTotal += refund;
+          resultWithStatus.push({ ...char, isDuplicate: true, refund });
+        } else {
+          const record = await base44.entities.UserCharacter.create({
+            user_email: user.email,
+            character_id: char.id,
+            character_name: char.name,
+            rarity: char.rarity,
+            evolution_stage: char.stage,
+            obtained_via: "pull",
+            bond_xp: 0,
+            quests_together: 0,
+            minutes_together: 0,
+          });
+          newOwned.push(record);
+          sessionOwnedIds.add(char.id);
+          resultWithStatus.push({ ...char, isDuplicate: false, refund: 0 });
+        }
+      }
+
+      const newBalance = (profile.coin_balance || 0) - cost + refundTotal;
+      await UserProfileRepo.update(profile.id, { coin_balance: newBalance });
+      await base44.entities.Transaction.create({
+        user_email: user.email, type: "spend", amount: -(cost - refundTotal),
+        reason: `Charakter-Ziehung (${count}x)${refundTotal > 0 ? `, +${refundTotal} Duplikat-Erstattung` : ""}`,
+      });
+
+      return { newOwned, newBalance, resultWithStatus };
+    },
+    onMutate: async ({ cost }) => {
+      await queryClient.cancelQueries({ queryKey: ["profile", user?.email] });
+      const prevProfile = queryClient.getQueryData(["profile", user?.email]);
+      queryClient.setQueryData(["profile", user?.email], p => p ? { ...p, coin_balance: (p.coin_balance || 0) - cost } : p);
+      return { prevProfile };
+    },
+    onSuccess: ({ newOwned, newBalance, resultWithStatus }) => {
+      queryClient.setQueryData(["profile", user?.email], p => p ? { ...p, coin_balance: newBalance } : p);
+      if (newOwned.length > 0) {
+        queryClient.setQueryData(["characters", user?.email], old => [...(old || []), ...newOwned]);
+      }
+      setPullResult(resultWithStatus);
+    },
+    onError: (_err, _vars, ctx) => {
+      queryClient.setQueryData(["profile", user?.email], ctx.prevProfile);
+      toast.error("Ziehung fehlgeschlagen");
+    },
+  });
+
+  // Activate companion mutation
+  const activateMutation = useMutation({
+    mutationFn: ({ ucId }) => UserProfileRepo.update(profile.id, { active_companion_id: ucId }),
+    onMutate: async ({ ucId, name }) => {
+      await queryClient.cancelQueries({ queryKey: ["profile", user?.email] });
+      const prev = queryClient.getQueryData(["profile", user?.email]);
+      queryClient.setQueryData(["profile", user?.email], p => p ? { ...p, active_companion_id: ucId } : p);
+      return { prev };
+    },
+    onSuccess: (_, { name }) => {
+      toast.success(`${name} ist jetzt dein Begleiter! 🎉`);
+      setSelectedChar(null);
+    },
+    onError: (_err, _vars, ctx) => {
+      queryClient.setQueryData(["profile", user?.email], ctx.prev);
+    },
+  });
+
+  // Evolve mutation
+  const evolveMutation = useMutation({
+    mutationFn: async ({ ucId, nextCharDef }) => {
+      return base44.entities.UserCharacter.update(ucId, {
+        character_id: nextCharDef.id,
+        character_name: nextCharDef.name,
+        rarity: nextCharDef.rarity,
+        evolution_stage: nextCharDef.stage,
+        bond_xp: 0,
+      });
+    },
+    onMutate: async ({ ucId, nextCharDef, charName, nextName }) => {
+      await queryClient.cancelQueries({ queryKey: ["characters", user?.email] });
+      const prev = queryClient.getQueryData(["characters", user?.email]);
+      queryClient.setQueryData(["characters", user?.email], old =>
+        (old || []).map(o => o.id === ucId
+          ? { ...o, character_id: nextCharDef.id, character_name: nextCharDef.name, rarity: nextCharDef.rarity, evolution_stage: nextCharDef.stage, bond_xp: 0 }
+          : o
+        )
+      );
+      return { prev };
+    },
+    onSuccess: (_, { charName, nextName }) => {
+      toast.success(`✨ ${charName} hat sich zu ${nextName} entwickelt!`);
+      setSelectedChar(null);
+    },
+    onError: (_err, _vars, ctx) => {
+      queryClient.setQueryData(["characters", user?.email], ctx.prev);
+    },
+  });
+
+  const handlePull = (count) => {
     if (!profile || !user) return;
     const cost = count === 1 ? PULL_COSTS.single : PULL_COSTS.multi;
     if ((profile.coin_balance || 0) < cost) { toast.error("Nicht genug Coins!"); return; }
-    setPulling(true);
-
-    const results = pullCharacters(count);
-    let refundTotal = 0;
-    const newOwned = [];
-    const resultWithStatus = [];
-
-    // Track character IDs already owned OR newly obtained in this pull session
-    const sessionOwnedIds = new Set(owned.map(o => o.character_id));
-
-    // Helper: check if a character (or any of its evolution chain) is already owned
-    const isCharOrEvolutionOwned = (charId) => {
-      let c = CHARACTERS.find(x => x.id === charId);
-      while (c) {
-        if (sessionOwnedIds.has(c.id)) return true;
-        c = c.evolvesTo ? CHARACTERS.find(x => x.id === c.evolvesTo) : null;
-      }
-      return false;
-    };
-
-    for (const char of results) {
-      const isDuplicate = isCharOrEvolutionOwned(char.id);
-      if (isDuplicate) {
-        // Duplikat oder Vorstufe bereits vorhanden → Erstattung
-        const refund = DUPLICATE_REFUND[char.rarity] || 20;
-        refundTotal += refund;
-        resultWithStatus.push({ ...char, isDuplicate: true, refund });
-      } else {
-        const record = await base44.entities.UserCharacter.create({
-          user_email: user.email,
-          character_id: char.id,
-          character_name: char.name,
-          rarity: char.rarity,
-          evolution_stage: char.stage,
-          obtained_via: "pull",
-          bond_xp: 0,
-          quests_together: 0,
-          minutes_together: 0,
-        });
-        newOwned.push(record);
-        // Mark as owned for subsequent pulls in this session
-        sessionOwnedIds.add(char.id);
-        resultWithStatus.push({ ...char, isDuplicate: false, refund: 0 });
-      }
-    }
-
-    const newBalance = (profile.coin_balance || 0) - cost + refundTotal;
-    await UserProfileRepo.update(profile.id, { coin_balance: newBalance });
-    setProfile(p => ({ ...p, coin_balance: newBalance }));
-    if (newOwned.length > 0) setOwned(prev => [...prev, ...newOwned]);
-
-    await base44.entities.Transaction.create({
-      user_email: user.email, type: "spend", amount: -(cost - refundTotal),
-      reason: `Charakter-Ziehung (${count}x)${refundTotal > 0 ? `, +${refundTotal} Duplikat-Erstattung` : ""}`,
-    });
-
-    setPullResult(resultWithStatus);
-    setPulling(false);
+    pullMutation.mutate({ count, cost });
   };
 
-  const handleSelectCompanion = async (uc) => {
+  const handleSelectCompanion = (uc) => {
     const charDef = CHARACTERS.find(c => c.id === uc.character_id);
     if (!charDef) return;
     setSelectedChar({ uc, charDef });
   };
 
-  const handleActivateCompanion = async () => {
+  const handleActivateCompanion = () => {
     if (!selectedChar || !profile) return;
-    await UserProfileRepo.update(profile.id, { active_companion_id: selectedChar.uc.id });
-    setProfile(p => ({ ...p, active_companion_id: selectedChar.uc.id }));
-    toast.success(`${selectedChar.charDef.name} ist jetzt dein Begleiter! 🎉`);
-    setSelectedChar(null);
+    activateMutation.mutate({ ucId: selectedChar.uc.id, name: selectedChar.charDef.name });
   };
 
-  const handleEvolve = async (uc, charDef) => {
+  const handleEvolve = (uc, charDef) => {
     const nextCharDef = CHARACTERS.find(c => c.id === charDef.evolvesTo);
     if (!nextCharDef) return;
-
-    // Update UserCharacter record
-    const updated = await base44.entities.UserCharacter.update(uc.id, {
-      character_id: nextCharDef.id,
-      character_name: nextCharDef.name,
-      rarity: nextCharDef.rarity,
-      evolution_stage: nextCharDef.stage,
-      bond_xp: 0, // Reset Bond-XP nach Evolution
-    });
-    setOwned(prev => prev.map(o => o.id === uc.id ? { ...o, character_id: nextCharDef.id, character_name: nextCharDef.name, rarity: nextCharDef.rarity, evolution_stage: nextCharDef.stage, bond_xp: 0 } : o));
-    if (profile?.active_companion_id === uc.id) {
-      setProfile(p => ({ ...p })); // trigger re-render
-    }
-    toast.success(`✨ ${charDef.name} hat sich zu ${nextCharDef.name} entwickelt!`);
-    setSelectedChar(null);
+    evolveMutation.mutate({ ucId: uc.id, nextCharDef, charName: charDef.name, nextName: nextCharDef.name });
   };
 
   const handleRefresh = async () => {
-    if (!user) return;
-    const ownedChars = await base44.entities.UserCharacter.filter({ user_email: user.email });
-    setOwned(ownedChars);
-    const profiles = await UserProfileRepo.filter({ created_by: user.email });
-    if (profiles.length > 0) setProfile(profiles[0]);
+    await queryClient.invalidateQueries({ queryKey: ["characters", user?.email] });
+    await queryClient.invalidateQueries({ queryKey: ["profile", user?.email] });
   };
 
   const ownedIds = new Set(owned.map(o => o.character_id));
@@ -214,7 +259,7 @@ export default function Characters() {
   const activeCompanionRecord = owned.find(o => o.id === profile?.active_companion_id);
   const activeCompanionDef = activeCompanionRecord ? CHARACTERS.find(c => c.id === activeCompanionRecord.character_id) : null;
 
-  if (loading) {
+  if (isLoading || !user) {
     return (
       <div className="flex items-center justify-center min-h-[70vh]">
         <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
@@ -294,9 +339,9 @@ export default function Characters() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => handlePull(1)} disabled={pulling || (profile?.coin_balance || 0) < PULL_COSTS.single}
+              <button onClick={() => handlePull(1)} disabled={pullMutation.isPending || (profile?.coin_balance || 0) < PULL_COSTS.single}
                 aria-label={`1 Charakter ziehen für ${PULL_COSTS.single} Coins`}
-                className="bg-card border border-white/10 hover:border-violet-500/40 rounded-2xl p-4 text-center space-y-2 disabled:opacity-40 transition-all">
+                className="bg-card border border-white/10 hover:border-violet-500/40 rounded-2xl p-4 text-center space-y-2 disabled:opacity-40 transition-all min-h-[100px]">
                 <p className="text-2xl">🎲</p>
                 <p className="text-sm font-black text-foreground">1 Ziehung</p>
                 <div className="flex items-center justify-center gap-1">
@@ -304,9 +349,9 @@ export default function Characters() {
                   <span className="text-sm font-bold text-amber-300">{PULL_COSTS.single}</span>
                 </div>
               </button>
-              <button onClick={() => handlePull(10)} disabled={pulling || (profile?.coin_balance || 0) < PULL_COSTS.multi}
+              <button onClick={() => handlePull(10)} disabled={pullMutation.isPending || (profile?.coin_balance || 0) < PULL_COSTS.multi}
                 aria-label={`10 Charaktere ziehen für ${PULL_COSTS.multi} Coins`}
-                className="bg-gradient-to-br from-violet-600/20 to-indigo-600/20 border border-violet-500/40 hover:border-violet-500/70 rounded-2xl p-4 text-center space-y-2 disabled:opacity-40 transition-all relative overflow-hidden">
+                className="bg-gradient-to-br from-violet-600/20 to-indigo-600/20 border border-violet-500/40 hover:border-violet-500/70 rounded-2xl p-4 text-center space-y-2 disabled:opacity-40 transition-all relative overflow-hidden min-h-[100px]">
                 <div className="absolute top-2 right-2 bg-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">-10%</div>
                 <p className="text-2xl">🎰</p>
                 <p className="text-sm font-black text-foreground">10 Ziehungen</p>
@@ -393,7 +438,6 @@ export default function Characters() {
                       const r = RARITY[char.rarity];
                       return (
                         <div key={char.id} className={`relative rounded-2xl p-4 border ${r.border} bg-slate-800/40`}>
-                          {/* Silhouette */}
                           <div className="relative w-20 h-20 mx-auto mb-1">
                             <img
                               src={char.image}
@@ -461,7 +505,6 @@ export default function Characters() {
                       </div>
                     </div>
 
-                    {/* Stats */}
                     <div className="grid grid-cols-3 gap-3 text-center">
                       <div className="bg-white/5 rounded-xl p-3">
                         <p className="text-lg font-black text-foreground">{uc.quests_together || 0}</p>
@@ -477,7 +520,6 @@ export default function Characters() {
                       </div>
                     </div>
 
-                    {/* Bond XP Progress */}
                     {xpNeeded && (
                       <div className="space-y-1">
                         <div className="flex justify-between text-xs">
@@ -498,12 +540,12 @@ export default function Characters() {
                       </div>
                     )}
 
-                    {/* Buttons */}
                     <div className="space-y-2">
                       {canEvolve && (
                         <button
                           onClick={() => handleEvolve(uc, charDef)}
-                          className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-sm flex items-center justify-center gap-2"
+                          disabled={evolveMutation.isPending}
+                          className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-sm flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60"
                         >
                           <ArrowUp className="w-4 h-4" /> Jetzt entwickeln zu {nextChar?.name}!
                         </button>
@@ -511,7 +553,8 @@ export default function Characters() {
                       {!isActive ? (
                         <button
                           onClick={handleActivateCompanion}
-                          className="w-full py-3 rounded-2xl bg-violet-600 text-white font-bold text-sm flex items-center justify-center gap-2"
+                          disabled={activateMutation.isPending}
+                          className="w-full py-3 rounded-2xl bg-violet-600 text-white font-bold text-sm flex items-center justify-center gap-2 min-h-[48px] disabled:opacity-60"
                         >
                           <Heart className="w-4 h-4" /> Als Begleiter wählen
                         </button>
@@ -585,7 +628,7 @@ export default function Characters() {
               </div>
 
               <button onClick={() => setPullResult(null)}
-                className="w-full py-3 rounded-2xl bg-violet-600 text-white font-bold text-sm">
+                className="w-full py-3 rounded-2xl bg-violet-600 text-white font-bold text-sm min-h-[48px]">
                 Super! 🎉
               </button>
             </motion.div>
