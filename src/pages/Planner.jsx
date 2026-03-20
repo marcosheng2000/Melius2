@@ -218,8 +218,12 @@ export default function Planner() {
                 <span>{CAT_EMOJIS[p.category] || "⚡"}</span>
                 <span className="flex-1 font-semibold truncate">{p.title}</span>
                 <span className="text-[10px] opacity-70">{p.estimated_minutes}min</span>
-                <button onClick={() => removePlan(p.id)} className="opacity-50 hover:opacity-100 transition-opacity ml-1">
-                  <Trash2 className="w-3 h-3" />
+                <button
+                  onClick={() => removePlan(p.id)}
+                  aria-label={`${p.title} entfernen`}
+                  className="w-11 h-11 flex items-center justify-center opacity-50 hover:opacity-100 transition-opacity -mr-2 shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </motion.div>
             ))}
