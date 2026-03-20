@@ -36,6 +36,9 @@ export default function Layout({ children, currentPageName }) {
 
   useEffect(() => {
     loadUser();
+    // Track navigation history per tab stack
+    const tabKey = PAGE_TO_TAB[currentPageName] ?? currentPageName;
+    pushHistory(tabKey, `/${currentPageName}`);
   }, [currentPageName]);
 
   const loadUser = async () => {
