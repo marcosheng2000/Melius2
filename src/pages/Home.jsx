@@ -178,6 +178,21 @@ export default function Home() {
         </Link>
       </motion.div>
 
+      {/* Skill Tree CTA */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }}>
+        <Link to={createPageUrl("SkillTree")}
+          className="flex items-center gap-4 bg-gradient-to-r from-emerald-600/10 to-teal-600/10 border border-emerald-500/20 rounded-2xl p-4 hover:border-emerald-500/40 transition-all group">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shrink-0">
+            <GitBranch className="w-6 h-6 text-white" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-black text-foreground">Skill Tree</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Deine freigeschalteten Fähigkeiten</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-emerald-400 transition-colors" />
+        </Link>
+      </motion.div>
+
       {/* Coach CTA */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
         <Link to={createPageUrl("Coach")}
