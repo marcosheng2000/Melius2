@@ -63,9 +63,10 @@ export default function Profile() {
   };
 
   const handleSaveCategories = async (newGoals) => {
-    await base44.entities.UserProfile.update(profile.id, { goals: newGoals });
+    // Optimistic update
     setProfile(p => ({ ...p, goals: newGoals }));
     setShowCatModal(false);
+    await base44.entities.UserProfile.update(profile.id, { goals: newGoals });
   };
 
   if (loading) {
