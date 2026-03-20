@@ -346,7 +346,7 @@ export default function Coach() {
       {activeChallenge && !timerOpen && (
         <motion.div
           initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-          className="fixed bottom-24 left-0 right-0 z-40 flex justify-center px-4 pointer-events-none"
+          className="fixed bottom-[calc(100px+env(safe-area-inset-bottom,0px))] left-0 right-0 z-40 flex justify-center px-4 pointer-events-none"
         >
           <button
             onClick={() => setTimerOpen(true)}
