@@ -92,7 +92,10 @@ export default function Profile() {
 
   return (
     <>
-      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
+      <div
+        className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5"
+        style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 100px)" }}
+      >
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
