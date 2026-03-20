@@ -6,7 +6,6 @@ import { createPageUrl } from "@/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "@/lib/ThemeContext";
 import AddCategoriesModal from "@/components/profile/AddCategoriesModal";
-import CommunityWidget from "@/components/profile/CommunityWidget";
 import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
 import DeleteAccountSheet from "@/components/profile/DeleteAccountSheet";
 import {
@@ -195,9 +194,6 @@ export default function Profile() {
           <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Dein Begleiter</p>
           <ActiveCompanionCard profile={profile} />
         </div>
-
-        {/* Community Widget */}
-        <CommunityWidget user={user} myProfile={profile} />
 
         {/* Menu */}
         <div className="space-y-2">
