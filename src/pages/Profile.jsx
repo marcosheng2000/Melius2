@@ -7,6 +7,7 @@ import { useTheme } from "@/lib/ThemeContext";
 import AddCategoriesModal from "@/components/profile/AddCategoriesModal";
 import CommunityWidget from "@/components/profile/CommunityWidget";
 import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
+import DeleteAccountSheet from "@/components/profile/DeleteAccountSheet";
 import {
   Coins, Ticket, Crown, LogOut, ChevronRight,
   Flame, Star, Trophy, Plus, Sun, Moon, Trash2
