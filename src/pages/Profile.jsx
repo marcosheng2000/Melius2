@@ -105,6 +105,7 @@ export default function Profile() {
           {/* Dark/Light Toggle */}
           <button
             onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Light Mode aktivieren" : "Dark Mode aktivieren"}
             className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-card border border-white/10 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
           >
             {theme === "dark" ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-slate-500" />}
