@@ -111,10 +111,23 @@ export default function Characters() {
     const newOwned = [];
     const resultWithStatus = [];
 
+    // Track character IDs already owned OR newly obtained in this pull session
+    const sessionOwnedIds = new Set(owned.map(o => o.character_id));
+
+    // Helper: check if a character (or any of its evolution chain) is already owned
+    const isCharOrEvolutionOwned = (charId) => {
+      let c = CHARACTERS.find(x => x.id === charId);
+      while (c) {
+        if (sessionOwnedIds.has(c.id)) return true;
+        c = c.evolvesTo ? CHARACTERS.find(x => x.id === c.evolvesTo) : null;
+      }
+      return false;
+    };
+
     for (const char of results) {
-      const existing = owned.find(o => o.character_id === char.id);
-      if (existing) {
-        // Duplikat → Erstattung
+      const isDuplicate = isCharOrEvolutionOwned(char.id);
+      if (isDuplicate) {
+        // Duplikat oder Vorstufe bereits vorhanden → Erstattung
         const refund = DUPLICATE_REFUND[char.rarity] || 20;
         refundTotal += refund;
         resultWithStatus.push({ ...char, isDuplicate: true, refund });
@@ -131,6 +144,8 @@ export default function Characters() {
           minutes_together: 0,
         });
         newOwned.push(record);
+        // Mark as owned for subsequent pulls in this session
+        sessionOwnedIds.add(char.id);
         resultWithStatus.push({ ...char, isDuplicate: false, refund: 0 });
       }
     }
