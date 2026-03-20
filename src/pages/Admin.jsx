@@ -294,15 +294,17 @@ export default function Admin() {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => { setEditingItem(item); setDrawerOpen(true); }}
-                      className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                      aria-label={`${item.title || item.name || "Eintrag"} bearbeiten`}
+                      className="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
                     >
-                      <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                      <Pencil className="w-4 h-4 text-slate-500" aria-hidden="true" />
                     </button>
                     <button
                       onClick={() => handleDelete(item)}
-                      className="w-8 h-8 rounded-xl bg-red-50 flex items-center justify-center hover:bg-red-100 transition-colors"
+                      aria-label={`${item.title || item.name || "Eintrag"} löschen`}
+                      className="w-11 h-11 rounded-xl bg-red-50 flex items-center justify-center hover:bg-red-100 transition-colors"
                     >
-                      <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                      <Trash2 className="w-4 h-4 text-red-400" aria-hidden="true" />
                     </button>
                   </div>
                 </motion.div>
