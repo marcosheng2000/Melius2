@@ -193,11 +193,10 @@ export default function Planner() {
             {selectedDate === todayStr && <span className="ml-2 text-xs text-violet-400 font-semibold">Heute</span>}
           </h2>
           <button
-            onClick={() => setAddingFor(addingFor === selectedDate ? null : selectedDate)}
+            onClick={() => setShowQuestPicker(true)}
             className="flex items-center gap-1.5 text-xs font-bold text-violet-400 bg-violet-500/10 border border-violet-500/30 px-3 py-1.5 rounded-xl hover:bg-violet-500/20 transition-colors"
           >
-            {addingFor === selectedDate ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-            {addingFor === selectedDate ? "Schließen" : "Quest hinzufügen"}
+            <Plus className="w-3 h-3" /> Quest hinzufügen
           </button>
         </div>
 
