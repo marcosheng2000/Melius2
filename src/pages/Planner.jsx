@@ -123,6 +123,7 @@ export default function Planner() {
   }
 
   return (
+    <>
     <PullToRefresh onRefresh={handleRefresh}>
     <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
       {/* Header */}
