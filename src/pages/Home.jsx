@@ -28,6 +28,8 @@ const CATEGORY_EMOJI = {
 
 export default function Home() {
   const navigate = useNavigate();
+  const { getScroll, setScroll } = useTabState();
+  const containerRef = useRef(null);
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [todayStats, setTodayStats] = useState({ completed: 0, total: 0 });
