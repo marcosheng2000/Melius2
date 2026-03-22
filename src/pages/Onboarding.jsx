@@ -12,25 +12,9 @@ import {
 
 const ALL_CATEGORIES = [
   { id: "fitness", label: "Fitness", desc: "Sport & Bewegung", icon: Dumbbell, color: "from-rose-400 to-pink-500", emoji: "💪" },
-  { id: "gesundheit", label: "Gesundheit", desc: "Körper & Wohlbefinden", icon: Heart, color: "from-red-400 to-rose-500", emoji: "❤️" },
   { id: "ernaehrung", label: "Ernährung", desc: "Essen & Trinken", icon: Apple, color: "from-green-400 to-emerald-500", emoji: "🥗" },
-  { id: "schlaf", label: "Schlaf", desc: "Erholung & Routine", icon: Moon, color: "from-indigo-400 to-blue-500", emoji: "🌙" },
-  { id: "lernen", label: "Lernen", desc: "Wissen & Skills", icon: BookOpen, color: "from-blue-400 to-indigo-500", emoji: "📚" },
-  { id: "schule", label: "Schule / Uni", desc: "Prüfungen & Studium", icon: GraduationCap, color: "from-sky-400 to-cyan-500", emoji: "🎓" },
-  { id: "produktivitaet", label: "Produktivität", desc: "Mehr schaffen", icon: Briefcase, color: "from-amber-400 to-orange-500", emoji: "⚡" },
-  { id: "fokus", label: "Fokus", desc: "Konzentration", icon: Target, color: "from-orange-400 to-red-500", emoji: "🎯" },
-  { id: "zeitmanagement", label: "Zeitmanagement", desc: "Zeit sinnvoll nutzen", icon: Clock, color: "from-teal-400 to-cyan-500", emoji: "⏰" },
-  { id: "lesen", label: "Lesen", desc: "Bücher & Texte", icon: BookMarked, color: "from-violet-400 to-purple-500", emoji: "📖" },
-  { id: "kreativitaet", label: "Kreativität", desc: "Kunst & Ideen", icon: Palette, color: "from-pink-400 to-fuchsia-500", emoji: "🎨" },
-  { id: "achtsamkeit", label: "Achtsamkeit", desc: "Präsenz & Ruhe", icon: Brain, color: "from-teal-400 to-emerald-500", emoji: "🧘" },
-  { id: "meditation", label: "Meditation", desc: "Innere Stille", icon: Flower2, color: "from-purple-400 to-violet-500", emoji: "🌸" },
-  { id: "soziales", label: "Soziale Kontakte", desc: "Beziehungen pflegen", icon: Users, color: "from-yellow-400 to-orange-400", emoji: "🤝" },
-  { id: "selbstbewusstsein", label: "Selbstbewusstsein", desc: "Stärke aufbauen", icon: Shield, color: "from-emerald-400 to-teal-500", emoji: "💎" },
-  { id: "disziplin", label: "Disziplin", desc: "Ausdauer & Willen", icon: Sword, color: "from-slate-400 to-gray-500", emoji: "🔥" },
-  { id: "ordnung", label: "Ordnung / Orga", desc: "Struktur im Alltag", icon: LayoutGrid, color: "from-cyan-400 to-blue-500", emoji: "📋" },
-  { id: "finanzen", label: "Finanzen", desc: "Geld & Budgeting", icon: Wallet, color: "from-lime-400 to-green-500", emoji: "💰" },
-  { id: "hobbys", label: "Hobbys", desc: "Leidenschaften leben", icon: Star, color: "from-fuchsia-400 to-pink-500", emoji: "🌟" },
-  { id: "persoenliche_ziele", label: "Persönliche Ziele", desc: "Eigene Vision", icon: Compass, color: "from-indigo-400 to-violet-500", emoji: "🧭" },
+  { id: "erholung", label: "Erholung & Schlaf", desc: "Regeneration & Routine", icon: Moon, color: "from-indigo-400 to-blue-500", emoji: "🌙" },
+  { id: "digitale_pausen", label: "Digitale Pausen", desc: "Weniger Bildschirmzeit", icon: Smartphone, color: "from-slate-400 to-gray-500", emoji: "📵" },
 ];
 
 const timeOptions = [

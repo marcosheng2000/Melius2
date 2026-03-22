@@ -15,25 +15,9 @@ import {
 
 const ALL_CATEGORIES_MAP = {
   fitness: { label: "Fitness", emoji: "💪" },
-  gesundheit: { label: "Gesundheit", emoji: "❤️" },
   ernaehrung: { label: "Ernährung", emoji: "🥗" },
-  schlaf: { label: "Schlaf", emoji: "🌙" },
-  lernen: { label: "Lernen", emoji: "📚" },
-  schule: { label: "Schule", emoji: "🎓" },
-  produktivitaet: { label: "Produktivität", emoji: "⚡" },
-  fokus: { label: "Fokus", emoji: "🎯" },
-  zeitmanagement: { label: "Zeitmanagement", emoji: "⏰" },
-  lesen: { label: "Lesen", emoji: "📖" },
-  kreativitaet: { label: "Kreativität", emoji: "🎨" },
-  achtsamkeit: { label: "Achtsamkeit", emoji: "🧘" },
-  meditation: { label: "Meditation", emoji: "🌸" },
-  soziales: { label: "Soziales", emoji: "🤝" },
-  selbstbewusstsein: { label: "Selbstbewusstsein", emoji: "💎" },
-  disziplin: { label: "Disziplin", emoji: "🔥" },
-  ordnung: { label: "Ordnung", emoji: "📋" },
-  finanzen: { label: "Finanzen", emoji: "💰" },
-  hobbys: { label: "Hobbys", emoji: "🌟" },
-  persoenliche_ziele: { label: "Pers. Ziele", emoji: "🧭" },
+  erholung: { label: "Erholung & Schlaf", emoji: "🌙" },
+  digitale_pausen: { label: "Digitale Pausen", emoji: "📵" },
 };
 
 export default function Profile() {
