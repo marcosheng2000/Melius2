@@ -4,9 +4,7 @@ import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Dumbbell, Heart, Apple, Moon, BookOpen, GraduationCap, Briefcase,
-  Target, Clock, BookMarked, Palette, Brain, Flower2, Users, Shield,
-  Sword, LayoutGrid, Wallet, Star, Compass,
+  Dumbbell, Apple, Moon, Smartphone, Clock,
   ChevronRight, ChevronLeft, Check, Flame, Sparkles, Loader2
 } from "lucide-react";
 
