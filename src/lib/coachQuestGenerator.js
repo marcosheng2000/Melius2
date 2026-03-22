@@ -111,7 +111,7 @@ REGELN
    - leicht: 2–10 Minuten
    - mittel: 10–25 Minuten
    - schwer: 25–45 Minuten
-6. Wähle die passende Kategorie: fitness, ernaehrung, erholung, digitale_pausen
+6. Wähle die passende Kategorie: fitness, lernen, achtsamkeit, produktivitaet, soziales
 
 Antworte NUR mit dem JSON-Objekt.`;
 }
@@ -124,7 +124,7 @@ const QUEST_SCHEMA = {
     description: { type: "string", description: "Beschreibung in genau 2 Sätzen, motivierend formuliert" },
     category: {
       type: "string",
-      enum: ["fitness", "ernaehrung", "erholung", "digitale_pausen"],
+      enum: ["fitness", "lernen", "achtsamkeit", "produktivitaet", "soziales"],
     },
     difficulty: {
       type: "string",

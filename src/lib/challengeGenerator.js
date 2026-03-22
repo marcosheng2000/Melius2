@@ -58,7 +58,7 @@ export async function generateDailyChallenges(user, prof, today) {
       template_id: t.id && t.id !== "ai" ? t.id : "ai_generated",
       title: t.title,
       description: t.description || "",
-      category: t.category || goals[0] || "fitness",
+      category: t.category || goals[0] || "produktivitaet",
       estimated_minutes: t.estimated_minutes || 10,
       difficulty: t.difficulty,
       coin_reward: Math.round((t.base_coin_reward || t.coin_reward || 10) * mult),
