@@ -123,3 +123,4 @@ export const SkillProgressRepo      = makeRepo("SkillProgress");
 export const PlannedChallengeRepo   = makeRepo("PlannedChallenge");
 export const MessageRepo            = makeRepo("Message");
 export const FriendshipRepo         = makeRepo("Friendship");
+export const CalendarGoalRepo       = makeRepo("CalendarGoal");

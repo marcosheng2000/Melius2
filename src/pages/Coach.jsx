@@ -19,8 +19,9 @@ moment.locale("de");
 
 const CATEGORY_EMOJI = {
   fitness: "💪", lernen: "📚", achtsamkeit: "🧘", produktivitaet: "⚡", soziales: "🤝",
+  kochen: "🍳", schule: "🎓", ernaehrung: "🥗", schlaf: "🌙",
 };
-const DIFF_LABEL = { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" };
+const DIFF_LABEL = { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer", "sehr leicht": "Sehr leicht", "sehr schwer": "Sehr schwer" };
 const DIFF_COLOR = {
   leicht: "text-emerald-400 bg-emerald-950/40 border-emerald-800/40",
   mittel: "text-amber-400 bg-amber-950/40 border-amber-800/40",
@@ -37,6 +38,7 @@ export default function Coach() {
   const [timerOpen, setTimerOpen] = useState(false);
   const [extraInput, setExtraInput] = useState("");
   const [showInput, setShowInput] = useState(false);
+  const [filterCat, setFilterCat] = useState("alle");
 
   const today = moment().format("YYYY-MM-DD");
   const QUESTS_KEY = ["coach-quests", user?.email, today];
@@ -144,6 +146,7 @@ export default function Coach() {
       estimated_minutes: quest.estimated_minutes,
       coin_reward: quest.coin_reward,
       xp_reward: quest.xp_reward,
+      coach_note: quest.coach_note || "",
       status: "pending",
       template_id: "coach_generated",
     });
@@ -198,6 +201,8 @@ export default function Coach() {
 
   const completed = todayQuests.filter(c => c.status === "completed").length;
   const total = todayQuests.length;
+  const CATS = ["alle", "fitness", "schule", "kochen", "lernen", "achtsamkeit", "produktivitaet", "soziales"];
+  const filteredQuests = filterCat === "alle" ? todayQuests : todayQuests.filter(q => q.category === filterCat);
 
   const handleRefresh = async () => {
     await queryClient.invalidateQueries({ queryKey: QUESTS_KEY });
@@ -206,7 +211,7 @@ export default function Coach() {
   return (
     <>
       <PullToRefresh onRefresh={handleRefresh}>
-      <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5">
+      <div className="max-w-lg mx-auto px-4 pt-5 pb-36 space-y-5 overflow-y-auto min-h-screen">
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
@@ -289,6 +294,18 @@ export default function Coach() {
           </div>
         </motion.div>
 
+        {/* Kategorie-Filter */}
+        {todayQuests.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            {CATS.filter(c => c === "alle" || todayQuests.some(q => q.category === c)).map(cat => (
+              <button key={cat} onClick={() => setFilterCat(cat)}
+                className={`flex-shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${filterCat === cat ? "bg-violet-600 text-white border-transparent" : "bg-card border-white/10 text-muted-foreground"}`}>
+                {cat === "alle" ? "🗂 Alle" : `${CATEGORY_EMOJI[cat] || "🎯"} ${cat.charAt(0).toUpperCase() + cat.slice(1)}`}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Quest-Liste */}
         <div className="space-y-3">
           {generating && todayQuests.length === 0 && (
@@ -299,7 +316,7 @@ export default function Coach() {
           )}
 
           <AnimatePresence>
-            {todayQuests.map((quest, i) => {
+            {filteredQuests.map((quest, i) => {
               const isActive = activeChallenge?.id === quest.id;
               const isCompleted = quest.status === "completed";
               const isBlocked = activeChallenge && quest.id !== activeChallenge.id && !isCompleted;
@@ -334,7 +351,7 @@ export default function Coach() {
                       )}
                     </div>
                     {quest.description && (
-                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">{quest.description}</p>
+                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{quest.description}</p>
                     )}
                   </div>
                   {isCompleted && (
@@ -342,10 +359,17 @@ export default function Coach() {
                   )}
                 </div>
 
+                {/* Coach Note */}
+                {quest.coach_note && (
+                  <div className="bg-violet-950/30 border border-violet-700/30 rounded-xl px-3 py-2">
+                    <p className="text-[11px] text-violet-300 italic">💬 {quest.coach_note}</p>
+                  </div>
+                )}
+
                 {/* Meta */}
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${DIFF_COLOR[quest.difficulty] || DIFF_COLOR.mittel}`}>
-                    {DIFF_LABEL[quest.difficulty]}
+                    {DIFF_LABEL[quest.difficulty] || quest.difficulty}
                   </span>
                   <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
                     <Clock className="w-3 h-3" /> {quest.estimated_minutes} Min

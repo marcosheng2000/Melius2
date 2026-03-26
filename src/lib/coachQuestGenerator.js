@@ -79,7 +79,7 @@ function buildPrompt({ name, alter, interessen, ziele, aiAnalysis, level, verlau
     : "";
 
   return `Du bist ein persönlicher Coaching-Assistent in der Melius Self-Improvement App.
-Erstelle EINE personalisierte Quest (Aufgabe) für heute, die perfekt zu dieser Person passt.
+Erstelle EINE hochgradig personalisierte Quest für heute mit konkretem, spaßigem Auftrag.
 
 ═══════════════════════════════
 NUTZERPROFIL
@@ -101,17 +101,28 @@ ${verlaufText}
 ${extraContext ? `═══════════════════════════════\nZUSATZINFO VOM NUTZER\n═══════════════════════════════\n${extraContext}\n` : ""}
 
 ═══════════════════════════════
-REGELN
+STIL & QUALITÄTS-REGELN
 ═══════════════════════════════
-1. Die Quest muss HEUTE machbar sein (konkret, klar, umsetzbar)
-2. Sie muss zur Person passen (Interessen, Alter, Ziele)
-3. Sie darf sich NICHT von den letzten 3 Quests inhaltlich wiederholen
-4. Motivierende, positive Sprache auf Deutsch
+1. KONKRETER ARBEITSAUFTRAG: Keine vagen Aufgaben wie "Mache Sport". 
+   Stattdessen: "Mache 3 Runden Treppensteigen (je 2 Stockwerke) mit einem Lied als Motivation" 
+   oder "Koche heute Abend Pasta mit selbstgemachter Tomatensoße aus 4 Zutaten"
+   oder "Lerne 10 neue Vokabeln zum Thema Reisen mit Karteikartenmethode"
+2. SPASSFAKTOR einbauen: Gamification-Elemente, Challenges, kleine Wettkämpfe mit sich selbst, 
+   kreative Variationen, unerwartete Twists (z.B. "ohne Handy", "mit Timer", "rückwärts zählen")
+3. MESSBARES ZIEL: Immer eine klare Messgröße (Minuten, Anzahl, Seiten, Runden, etc.)
+4. MOTIVIERENDER TITEL: Actionorientiert, mit Verb, max. 7 Wörter (kein "Quest" im Titel!)
 5. Zeitaufwand realistisch für den Schwierigkeitsgrad:
-   - leicht: 2–10 Minuten
-   - mittel: 10–25 Minuten
-   - schwer: 25–45 Minuten
-6. Wähle die passende Kategorie: fitness, lernen, achtsamkeit, produktivitaet, soziales
+   - leicht: 5–12 Minuten
+   - mittel: 12–30 Minuten
+   - schwer: 30–60 Minuten
+6. Kategorie wählen aus: fitness, lernen, achtsamkeit, produktivitaet, soziales, kochen, schule
+7. Die Quest darf sich NICHT von den letzten 3 Quests inhaltlich wiederholen
+8. coach_note: Persönliche, witzige oder ermunternde Nachricht warum DIESE Quest heute perfekt ist
+
+KATEGORIE-SPEZIFISCHE REGELN:
+- "schule": Nenne konkretes Fach + Klasse/Niveau wenn möglich (z.B. "Mathe Klasse 8: Brüche", "Englisch: 20 neue Vokabeln"). 5 Schwierigkeitsstufen: sehr leicht (5min), leicht (10min), mittel (20min), schwer (35min), sehr schwer (50min).
+- "kochen": Gib ein KONKRETES Rezept mit Zutaten-Übersicht und Schritt-für-Schritt-Hinweis in der Beschreibung. Leicht = 3-4 Zutaten, Mittel = vollständiges Gericht, Schwer = anspruchsvoll mit Technik.
+- "fitness": Gib exakte Anzahl Wiederholungen/Sätze/Distanz an. Integriere einen "Spaß-Twist" (z.B. mit Musik, als AMRAP, Rückwärtszählen).
 
 Antworte NUR mit dem JSON-Objekt.`;
 }
@@ -124,7 +135,7 @@ const QUEST_SCHEMA = {
     description: { type: "string", description: "Beschreibung in genau 2 Sätzen, motivierend formuliert" },
     category: {
       type: "string",
-      enum: ["fitness", "lernen", "achtsamkeit", "produktivitaet", "soziales"],
+      enum: ["fitness", "lernen", "achtsamkeit", "produktivitaet", "soziales", "kochen", "schule"],
     },
     difficulty: {
       type: "string",

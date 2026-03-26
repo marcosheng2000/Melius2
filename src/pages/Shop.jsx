@@ -10,9 +10,10 @@ import { toast } from "sonner";
 
 const CATEGORY_LABELS = {
   fitness: "💪 Fitness",
-  lernen: "📚 Lernen",
-  achtsamkeit: "🧘 Achtsamkeit",
-  produktivitaet: "⚡ Produktivität",
+  "Ernährung": "🥗 Ernährung",
+  "geistlich Fordernd": "📚 Lernen",
+  "digitale Pause": "🧘 Achtsamkeit",
+  "Schlaf/Erholung": "🌙 Schlaf",
 };
 
 export default function Shop() {
