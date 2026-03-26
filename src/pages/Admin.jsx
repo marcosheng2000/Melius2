@@ -24,7 +24,7 @@ const FIELDS = {
   challenges: [
     { key: "title", label: "Titel" },
     { key: "description", label: "Beschreibung", type: "textarea" },
-    { key: "category", label: "Kategorie", type: "select", options: ["fitness", "lernen", "achtsamkeit", "produktivitaet", "soziales"] },
+    { key: "category", label: "Kategorie", type: "select", options: ["fitness", "Ernährung", "geistlich Fordernd", "digitale Pause", "Schlaf/Erholung"] },
     { key: "estimated_minutes", label: "Minuten", type: "number", default: 10 },
     { key: "difficulty", label: "Schwierigkeit", type: "select", options: ["leicht", "mittel", "schwer"] },
     { key: "base_coin_reward", label: "Coins", type: "number", default: 10 },
@@ -34,7 +34,7 @@ const FIELDS = {
   skills: [
     { key: "name", label: "Name" },
     { key: "description", label: "Beschreibung", type: "textarea" },
-    { key: "category", label: "Kategorie", type: "select", options: ["fitness", "lernen", "achtsamkeit", "produktivitaet", "soziales"] },
+    { key: "category", label: "Kategorie", type: "select", options: ["fitness", "Ernährung", "geistlich Fordernd", "digitale Pause", "Schlaf/Erholung"] },
     { key: "max_level", label: "Max Level", type: "number", default: 10 },
     { key: "xp_per_level", label: "XP pro Level", type: "number", default: 100 },
   ],
