@@ -8,8 +8,8 @@ import {
   UserProfileRepo,
   TransactionRepo,
   SkillProgressRepo,
+  UserCharacterRepo,
 } from "@/services/db";
-import { base44 } from "@/api/base44Client";
 import { getCharactersForLevel } from "@/lib/characters";
 
 /**
@@ -89,9 +89,9 @@ export async function completeChallenge({ challenge, profile, user, today }) {
 
       const levelChars = getCharactersForLevel(lvl);
       for (const char of levelChars) {
-        const alreadyOwned = await base44.entities.UserCharacter.filter({ user_email: user.email, character_id: char.id });
+        const alreadyOwned = await UserCharacterRepo.filter({ user_email: user.email, character_id: char.id });
         if (alreadyOwned.length === 0) {
-          await base44.entities.UserCharacter.create({
+          await UserCharacterRepo.create({
             user_email: user.email,
             character_id: char.id,
             character_name: char.name,
@@ -108,10 +108,10 @@ export async function completeChallenge({ challenge, profile, user, today }) {
 
   // Bond XP für aktiven Begleiter
   if (profile.active_companion_id) {
-    const companionRecords = await base44.entities.UserCharacter.filter({ user_email: user.email });
+    const companionRecords = await UserCharacterRepo.filter({ user_email: user.email });
     const companion = companionRecords.find(c => c.id === profile.active_companion_id);
     if (companion) {
-      await base44.entities.UserCharacter.update(companion.id, {
+      await UserCharacterRepo.update(companion.id, {
         bond_xp: (companion.bond_xp || 0) + 1,
         quests_together: (companion.quests_together || 0) + 1,
         minutes_together: (companion.minutes_together || 0) + Math.round((challenge.estimated_minutes || 10)),

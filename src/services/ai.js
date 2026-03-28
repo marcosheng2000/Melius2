@@ -76,24 +76,5 @@ function _base44LLM({ prompt, responseJsonSchema, webSearch }) {
   });
 }
 
-/**
- * Datei-Upload.
- * @param {File} file
- * @returns {Promise<{ file_url: string }>}
- *
- * MIGRATION: Ersetze durch eigenen Upload-Endpunkt / S3 / Supabase Storage.
- */
-export async function uploadFile(file) {
-  // TODO (Migration): return fetch(`${API_BASE_URL}/upload`, { method: "POST", body: formData })
-  return base44.integrations.Core.UploadFile({ file });
-}
-
-/**
- * E-Mail versenden.
- *
- * MIGRATION: Ersetze durch Resend / SendGrid / eigene SMTP-API.
- */
-export async function sendEmail({ to, subject, body }) {
-  // TODO (Migration): return fetch(`${API_BASE_URL}/email/send`, { ... })
-  return base44.integrations.Core.SendEmail({ to, subject, body });
-}
+// uploadFile → services/storage.js
+// sendEmail  → services/email.js
