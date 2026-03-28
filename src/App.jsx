@@ -6,6 +6,7 @@ import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import Coach from './pages/Coach';
+import Quests from './pages/Quests';
 import Settings from './pages/Settings';
 import Terms from './pages/Terms';
 import Community from './pages/Community';
@@ -73,6 +74,7 @@ const AuthenticatedApp = () => {
       <Route path="/Characters" element={<LayoutWrapper currentPageName="Characters"><Characters /></LayoutWrapper>} />
       <Route path="/Stats" element={<LayoutWrapper currentPageName="Stats"><Stats /></LayoutWrapper>} />
       <Route path="/SkillTree" element={<LayoutWrapper currentPageName="SkillTree"><SkillTree /></LayoutWrapper>} />
+      <Route path="/Quests" element={<LayoutWrapper currentPageName="Quests"><Quests /></LayoutWrapper>} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

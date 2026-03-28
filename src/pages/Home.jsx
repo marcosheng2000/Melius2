@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
 import auth from "@/services/auth";
-import { Flame, Coins, Star, Trophy, Sparkles, ChevronRight, Zap, TrendingUp, GitBranch } from "lucide-react";
+import { Flame, Coins, Star, Trophy, Sparkles, ChevronRight, Zap, TrendingUp, GitBranch, Swords } from "lucide-react";
 import { motion } from "framer-motion";
 import moment from "moment";
 import "moment/locale/de";
@@ -177,6 +177,21 @@ export default function Home() {
           </Link>
         </motion.div>
       )}
+
+      {/* Tägliche Quests CTA */}
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.11 }}>
+        <Link to="/Quests"
+          className="flex items-center gap-4 bg-gradient-to-r from-violet-600/20 to-indigo-600/20 border border-violet-500/40 rounded-2xl p-4 hover:border-violet-400/60 transition-all group">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-violet-900/40">
+            <Swords className="w-6 h-6 text-white" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-black text-foreground">Tägliche Quests</p>
+            <p className="text-xs text-muted-foreground mt-0.5">4 Tiers × 3 Quests pro Kategorie</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-violet-400 transition-colors" />
+        </Link>
+      </motion.div>
 
       {/* Aktiver Begleiter */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>

@@ -126,3 +126,4 @@ export const FriendshipRepo         = makeRepo("Friendship");
 export const CalendarGoalRepo       = makeRepo("CalendarGoal");
 export const UserCharacterRepo      = makeRepo("UserCharacter");
 export const CharacterRepo          = makeRepo("Character");
+export const QuestRepo              = makeRepo("Quest");

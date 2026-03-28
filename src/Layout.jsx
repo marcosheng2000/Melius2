@@ -7,14 +7,14 @@ import { UserProfileRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { useTheme } from "@/lib/ThemeContext";
 import {
-  Home, Target, User, Flame, Coins, Shield, Sun, Moon, Calendar, Sparkles
+  Home, Target, User, Flame, Coins, Shield, Sun, Moon, Calendar, Sparkles, Swords
 } from "lucide-react";
 
 const navItems = [
   { name: "Kalender", icon: Calendar, page: "Planner" },
   { name: "Charaktere", icon: Sparkles, page: "Characters" },
   { name: "Home", icon: Home, page: "Home", isCenter: true },
-  { name: "Quests", icon: Target, page: "Coach" },
+  { name: "Quests", icon: Swords, page: "Quests" },
   { name: "Profil", icon: User, page: "Profile" },
 ];
 
@@ -22,7 +22,7 @@ const PAGE_TO_TAB = {
   Home: "Home", Stats: "Home", SkillTree: "Home",
   Planner: "Planner",
   Characters: "Characters",
-  Coach: "Coach", Challenges: "Coach",
+  Quests: "Quests", Coach: "Quests", Challenges: "Quests",
   Profile: "Profile", Wallet: "Profile", Coupons: "Profile", Premium: "Profile", Shop: "Profile",
 };
 
