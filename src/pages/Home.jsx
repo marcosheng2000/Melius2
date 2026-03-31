@@ -1,47 +1,29 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
 import auth from "@/services/auth";
-import { Flame, Coins, Star, Trophy, Sparkles, ChevronRight, Zap, TrendingUp, GitBranch, Swords } from "lucide-react";
+import { Flame, Zap, ChevronRight, Target, ArrowRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import moment from "moment";
 import "moment/locale/de";
-import StatPill from "@/components/home/StatPill";
-import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
 import PullToRefresh from "@/components/ui/PullToRefresh";
-import WeeklyGoalCard from "@/components/home/WeeklyGoalCard";
-import { useTabState } from "@/lib/TabStateContext";
+import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
 import { base44 } from "@/api/base44Client";
 import { getCurrentWeekKey, generateWeeklyGoals } from "@/lib/weeklyGoals";
 
 moment.locale("de");
 
-const GREETINGS = [
-  "Heute ist ein guter Tag für Fortschritt.",
-  "Jeder kleine Schritt zählt.",
-  "Du bist näher dran, als du denkst.",
-  "Starte deinen Tag mit Intention.",
-  "Bleib dran – deine beste Version wartet.",
-];
-
-const CATEGORY_EMOJI = {
-  fitness: "💪", lernen: "📚", achtsamkeit: "🧘", produktivitaet: "⚡", soziales: "🤝",
-};
-
 export default function Home() {
   const navigate = useNavigate();
-  const { getScroll, setScroll } = useTabState();
-  const containerRef = useRef(null);
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [todayStats, setTodayStats] = useState({ completed: 0, total: 0 });
+  const [todayQuests, setTodayQuests] = useState([]);
   const [weeklyGoals, setWeeklyGoals] = useState([]);
-  const [comebackBonus, setComebackBonus] = useState(null);
+  const [comebackMsg, setComebackMsg] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const today = moment().format("YYYY-MM-DD");
-  const greeting = useMemo(() => GREETINGS[new Date().getDay() % GREETINGS.length], []);
 
   useEffect(() => { init(); }, []);
 
@@ -62,24 +44,16 @@ export default function Home() {
         await UserProfileRepo.update(prof.id, { current_streak: 0 });
         prof.current_streak = 0;
       }
-    }
-
-    // Heutige Quest-Stats
-    const todayChallenges = await DailyChallengeRepo.filter({ user_email: u.email, date: today });
-    setTodayStats({
-      completed: todayChallenges.filter(c => c.status === "completed").length,
-      total: todayChallenges.length,
-    });
-
-    // Comeback-Bonus: Nutzer war länger weg
-    if (prof?.last_completed_date) {
-      const daysSince = moment(today).diff(moment(prof.last_completed_date), "days");
-      if (daysSince >= 2 && daysSince <= 14) {
-        setComebackBonus(`Schön, dass du wieder da bist! 🙌 ${daysSince} Tage Pause – heute neu starten.`);
+      if (diff >= 2 && diff <= 14) {
+        setComebackMsg(`${diff} Tage Pause — willkommen zurück.`);
       }
     }
 
-    // Wochenziele laden oder erstellen
+    // Heutige Quests laden
+    const quests = await DailyChallengeRepo.filter({ user_email: u.email, date: today });
+    setTodayQuests(quests);
+
+    // Wochenziele
     const week = getCurrentWeekKey();
     let wg = await base44.entities.WeeklyGoal.filter({ user_email: u.email, week });
     if (wg.length === 0 && prof) {
@@ -88,27 +62,23 @@ export default function Home() {
       wg = created;
     }
     setWeeklyGoals(wg);
-
     setLoading(false);
   };
 
   const handleRefresh = async () => {
     if (!user) return;
-    const [profiles, todayChallenges] = await Promise.all([
+    const [profiles, quests] = await Promise.all([
       UserProfileRepo.filter({ created_by: user.email }),
       DailyChallengeRepo.filter({ user_email: user.email, date: today }),
     ]);
     if (profiles.length > 0) setProfile(profiles[0]);
-    setTodayStats({
-      completed: todayChallenges.filter(c => c.status === "completed").length,
-      total: todayChallenges.length,
-    });
+    setTodayQuests(quests);
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[70vh]">
-        <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-6 h-6 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -117,195 +87,188 @@ export default function Home() {
   const currentXP = (profile?.total_xp || 0) % xpForLevel;
   const xpPct = Math.min(100, Math.round((currentXP / xpForLevel) * 100));
 
+  const completedQuests = todayQuests.filter(q => q.status === "completed").length;
+  const totalQuests = todayQuests.length;
+  const allDone = totalQuests > 0 && completedQuests === totalQuests;
+  const questPct = totalQuests > 0 ? Math.round((completedQuests / totalQuests) * 100) : 0;
+
+  // Beste wochenziel für Preview
+  const activeGoal = weeklyGoals.find(g => g.status === "active") || weeklyGoals[0];
+
   return (
-    <PullToRefresh onRefresh={handleRefresh}><div
-      ref={containerRef}
-      onScroll={e => setScroll("Home", e.currentTarget.scrollTop)}
-      className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-5"
-    >
+    <PullToRefresh onRefresh={handleRefresh}>
+      <div className="max-w-lg mx-auto px-4 pt-6 pb-8 space-y-6">
 
-      {/* Begrüßung */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-        <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">
-          ⚔ {moment().format("dddd, D. MMMM")}
-        </p>
-        <h1 className="text-xl font-black text-foreground mt-1 leading-snug">
-          {profile?.display_name ? `Willkommen zurück, ${profile.display_name}!` : "Willkommen! ⚔"}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">{greeting}</p>
-      </motion.div>
+        {/* Greeting */}
+        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+          <p className="text-xs text-muted-foreground font-medium">
+            {moment().format("dddd, D. MMMM")}
+          </p>
+          <h1 className="text-2xl font-black text-foreground mt-1 leading-tight">
+            {profile?.display_name ? `Hey, ${profile.display_name}` : "Hey 👋"}
+          </h1>
+        </motion.div>
 
-      {/* Stats */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
-        className="grid grid-cols-4 gap-2"
-      >
-        <StatPill icon={Coins} value={(profile?.coin_balance || 0).toLocaleString()} label="Gold" color="amber" />
-        <StatPill icon={Flame} value={profile?.current_streak || 0} label="Streak" color="orange" />
-        <StatPill icon={Star} value={`Lv.${profile?.level || 1}`} label="Level" color="violet" />
-        <StatPill icon={Trophy} value={profile?.best_streak || 0} label="Rekord" color="emerald" />
-      </motion.div>
+        {/* Comeback Banner */}
+        <AnimatePresence>
+          {comebackMsg && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+              className="bg-violet-950/40 border border-violet-700/30 rounded-2xl px-4 py-3 flex items-center gap-3"
+            >
+              <span className="text-lg">👋</span>
+              <div className="flex-1">
+                <p className="text-sm font-bold text-foreground">Willkommen zurück</p>
+                <p className="text-xs text-violet-300 mt-0.5">{comebackMsg}</p>
+              </div>
+              <button onClick={() => setComebackMsg(null)} className="text-muted-foreground hover:text-foreground text-lg leading-none">×</button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      {/* XP Leiste */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}
-        className="bg-card border border-white/10 rounded-2xl p-4 space-y-2">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-bold text-foreground flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-violet-400" /> Level {profile?.level || 1}
-          </span>
-          <span className="text-muted-foreground">{currentXP} / {xpForLevel} XP</span>
-        </div>
-        <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }} animate={{ width: `${xpPct}%` }} transition={{ duration: 0.8, delay: 0.3 }}
-            className="h-full bg-gradient-to-r from-violet-500 to-indigo-400 rounded-full"
-          />
-        </div>
-        <p className="text-[10px] text-muted-foreground">
-          Noch {xpForLevel - currentXP} XP bis Level {(profile?.level || 1) + 1}
-        </p>
-      </motion.div>
+        {/* ── PRIMÄR: Heutige Quest ── */}
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+          <Link to="/Quests" className="block">
+            <div className={`rounded-2xl p-5 border transition-all active:scale-[0.99] ${
+              allDone
+                ? "bg-emerald-950/30 border-emerald-700/40"
+                : totalQuests === 0
+                ? "bg-card border-white/10"
+                : "bg-card border-white/10 hover:border-violet-500/40"
+            }`}>
+              {/* Top row */}
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Heute</p>
+                  <p className="text-lg font-black text-foreground mt-0.5">
+                    {allDone ? "Alle Quests erledigt 🎉" : totalQuests === 0 ? "Quests laden…" : `${completedQuests} von ${totalQuests} erledigt`}
+                  </p>
+                </div>
+                <div className="flex items-center justify-center">
+                  {totalQuests > 0 ? (
+                    <div className="relative w-12 h-12">
+                      <svg viewBox="0 0 44 44" className="w-full h-full -rotate-90">
+                        <circle cx="22" cy="22" r="18" fill="none" strokeWidth="3" className="stroke-white/10" />
+                        <circle
+                          cx="22" cy="22" r="18" fill="none" strokeWidth="3"
+                          strokeDasharray={`${questPct * 1.131} 113.1`}
+                          strokeLinecap="round"
+                          className={allDone ? "stroke-emerald-400" : "stroke-violet-500"}
+                          style={{ transition: "stroke-dasharray 0.7s ease" }}
+                        />
+                      </svg>
+                      <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-foreground">
+                        {questPct}%
+                      </span>
+                    </div>
+                  ) : (
+                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                  )}
+                </div>
+              </div>
 
-      {/* Comeback-Bonus */}
-      <AnimatePresence>
-        {comebackBonus && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="bg-violet-950/50 border border-violet-700/40 rounded-2xl p-4 flex items-start gap-3"
-          >
-            <span className="text-2xl shrink-0">🦅</span>
-            <div className="flex-1">
-              <p className="text-sm font-black text-foreground">Comeback!</p>
-              <p className="text-xs text-violet-300 mt-0.5">{comebackBonus}</p>
-            </div>
-            <button onClick={() => setComebackBonus(null)} className="text-muted-foreground text-lg leading-none">×</button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Heutige Quests – nur Zusammenfassung */}
-      {todayStats.total > 0 && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <Link to={createPageUrl("Coach")}
-            className="flex items-center justify-between bg-card border border-white/10 rounded-2xl p-4 hover:border-violet-500/40 transition-all group">
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1">Heutige Quests</p>
-              <p className="text-lg font-black text-foreground">
-                {todayStats.completed} / {todayStats.total} erledigt
-              </p>
-              {todayStats.completed === todayStats.total && (
-                <p className="text-xs text-emerald-400 mt-0.5">🎉 Alle geschafft!</p>
-              )}
-            </div>
-            <div className="flex flex-col items-end gap-2">
-              <div className="w-14 h-14 relative">
-                <svg viewBox="0 0 48 48" className="w-full h-full -rotate-90">
-                  <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" className="text-white/10" />
-                  <circle
-                    cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4"
-                    strokeDasharray={`${todayStats.total > 0 ? (todayStats.completed / todayStats.total) * 125.6 : 0} 125.6`}
-                    strokeLinecap="round"
-                    className="text-violet-500 transition-all duration-700"
+              {/* Progress bar */}
+              {totalQuests > 0 && (
+                <div className="h-1.5 bg-white/8 rounded-full overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${questPct}%` }}
+                    transition={{ duration: 0.8, delay: 0.3 }}
+                    className={`h-full rounded-full ${allDone ? "bg-emerald-500" : "bg-violet-500"}`}
                   />
-                </svg>
-                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-foreground">
-                  {todayStats.total > 0 ? Math.round((todayStats.completed / todayStats.total) * 100) : 0}%
+                </div>
+              )}
+
+              {/* CTA */}
+              <div className="flex items-center justify-between mt-4">
+                <p className="text-xs text-muted-foreground">
+                  {allDone ? "Morgen neue Quests" : "Tippen zum Öffnen"}
+                </p>
+                <span className="text-xs font-bold text-violet-400 flex items-center gap-1">
+                  {allDone ? "Super gemacht" : "Quests ansehen"} <ArrowRight className="w-3 h-3" />
                 </span>
               </div>
-              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-violet-400 transition-colors" />
             </div>
           </Link>
         </motion.div>
-      )}
 
-      {/* Tägliche Quests CTA */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.11 }}>
-        <Link to="/Quests"
-          className="flex items-center gap-4 bg-gradient-to-r from-violet-600/20 to-indigo-600/20 border border-violet-500/40 rounded-2xl p-4 hover:border-violet-400/60 transition-all group">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-violet-900/40">
-            <Swords className="w-6 h-6 text-white" />
+        {/* ── SEKUNDÄR: Level + Streak ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+          className="grid grid-cols-2 gap-3"
+        >
+          {/* XP / Level */}
+          <div className="bg-card border border-white/10 rounded-2xl p-4">
+            <div className="flex items-center gap-2 mb-3">
+              <Zap className="w-4 h-4 text-violet-400" />
+              <span className="text-xs font-bold text-muted-foreground">Level {profile?.level || 1}</span>
+            </div>
+            <div className="h-1.5 bg-white/8 rounded-full overflow-hidden mb-2">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${xpPct}%` }}
+                transition={{ duration: 0.8, delay: 0.4 }}
+                className="h-full bg-violet-500 rounded-full"
+              />
+            </div>
+            <p className="text-[11px] text-muted-foreground">{currentXP} / {xpForLevel} XP</p>
           </div>
-          <div className="flex-1">
-            <p className="text-sm font-black text-foreground">Tägliche Quests</p>
-            <p className="text-xs text-muted-foreground mt-0.5">4 Tiers × 3 Quests pro Kategorie</p>
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-violet-400 transition-colors" />
-        </Link>
-      </motion.div>
 
-      {/* Wochenziele */}
-      {weeklyGoals.length > 0 && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.115 }}>
-          <WeeklyGoalCard goals={weeklyGoals} />
-        </motion.div>
-      )}
-
-      {/* Aktiver Begleiter */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
-        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">Dein Begleiter</p>
-        <ActiveCompanionCard profile={profile} />
-      </motion.div>
-
-      {/* Stats CTA */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.13 }}>
-        <Link to={createPageUrl("Stats")}
-          className="flex items-center gap-4 bg-gradient-to-r from-sky-600/10 to-indigo-600/10 border border-sky-500/20 rounded-2xl p-4 hover:border-sky-500/40 transition-all group">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 flex items-center justify-center shrink-0">
-            <TrendingUp className="w-6 h-6 text-white" />
-          </div>
-          <div className="flex-1">
-            <p className="text-sm font-black text-foreground">Statistiken</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Dein Fortschritt über Zeit</p>
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-sky-400 transition-colors" />
-        </Link>
-      </motion.div>
-
-      {/* Skill Tree CTA */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.14 }}>
-        <Link to={createPageUrl("SkillTree")}
-          className="flex items-center gap-4 bg-gradient-to-r from-emerald-600/10 to-teal-600/10 border border-emerald-500/20 rounded-2xl p-4 hover:border-emerald-500/40 transition-all group">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shrink-0">
-            <GitBranch className="w-6 h-6 text-white" />
-          </div>
-          <div className="flex-1">
-            <p className="text-sm font-black text-foreground">Skill Tree</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Deine freigeschalteten Fähigkeiten</p>
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-emerald-400 transition-colors" />
-        </Link>
-      </motion.div>
-
-      {/* Coach CTA */}
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-        <Link to={createPageUrl("Coach")}
-          className="flex items-center gap-4 bg-gradient-to-r from-violet-600/20 to-indigo-600/20 border border-violet-500/30 rounded-2xl p-4 hover:border-violet-500/60 transition-all group">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-violet-900/30">
-            <Sparkles className="w-6 h-6 text-white" />
-          </div>
-          <div className="flex-1">
-            <p className="text-sm font-black text-foreground">KI-Coach</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Personalisierte Quests für dich</p>
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-violet-400 transition-colors" />
-        </Link>
-      </motion.div>
-
-      {/* Interessen-Kategorien */}
-      {(profile?.goals || []).length > 0 && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-          className="bg-card border border-white/10 rounded-2xl p-4 space-y-3">
-          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Deine Bereiche</p>
-          <div className="flex flex-wrap gap-2">
-            {profile.goals.map(g => (
-              <span key={g}
-                className="flex items-center gap-1.5 text-xs font-semibold bg-white/5 border border-white/10 px-3 py-1.5 rounded-full text-foreground">
-                {CATEGORY_EMOJI[g] || "🎯"} {g}
-              </span>
-            ))}
+          {/* Streak */}
+          <div className="bg-card border border-white/10 rounded-2xl p-4 flex flex-col">
+            <div className="flex items-center gap-2 mb-1">
+              <Flame className="w-4 h-4 text-orange-400" />
+              <span className="text-xs font-bold text-muted-foreground">Streak</span>
+            </div>
+            <p className="text-3xl font-black text-foreground mt-auto leading-none">
+              {profile?.current_streak || 0}
+            </p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {profile?.current_streak > 0 ? "Tage am Stück" : "Starte heute"}
+            </p>
           </div>
         </motion.div>
-      )}
-    </div></PullToRefresh>
+
+        {/* ── TERTIÄR: Wochenziel ── */}
+        {activeGoal && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                <Target className="w-3.5 h-3.5" /> Wochenziel
+              </p>
+              <Link to="/Stats" className="text-xs text-violet-400 font-semibold">Alle ansehen</Link>
+            </div>
+            <div className="bg-card border border-white/10 rounded-2xl p-4">
+              <div className="flex justify-between items-baseline mb-2">
+                <p className="text-sm font-bold text-foreground">{activeGoal.title}</p>
+                <span className="text-xs text-muted-foreground">{activeGoal.progress || 0}/{activeGoal.target}</span>
+              </div>
+              <div className="h-1.5 bg-white/8 rounded-full overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, ((activeGoal.progress || 0) / activeGoal.target) * 100)}%` }}
+                  transition={{ duration: 0.8, delay: 0.5 }}
+                  className={`h-full rounded-full ${activeGoal.status === "completed" ? "bg-emerald-500" : "bg-violet-500"}`}
+                />
+              </div>
+              {activeGoal.description && (
+                <p className="text-[11px] text-muted-foreground mt-2">{activeGoal.description}</p>
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* ── Begleiter ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+        >
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Dein Begleiter</p>
+          <ActiveCompanionCard profile={profile} />
+        </motion.div>
+
+      </div>
+    </PullToRefresh>
   );
 }

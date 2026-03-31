@@ -5,6 +5,7 @@ import { queryClientInstance } from '@/lib/query-client'
 import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
+import Home from './pages/Home';
 import Coach from './pages/Coach';
 import Quests from './pages/Quests';
 import Settings from './pages/Settings';
@@ -67,6 +68,7 @@ const AuthenticatedApp = () => {
           }
         />
       ))}
+      <Route path="/Home" element={<LayoutWrapper currentPageName="Home"><Home /></LayoutWrapper>} />
       <Route path="/Coach" element={<LayoutWrapper currentPageName="Coach"><Coach /></LayoutWrapper>} />
       <Route path="/Settings" element={<LayoutWrapper currentPageName="Settings"><Settings /></LayoutWrapper>} />
       <Route path="/Terms" element={<LayoutWrapper currentPageName="Terms"><Terms /></LayoutWrapper>} />

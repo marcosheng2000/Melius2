@@ -1,27 +1,23 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import auth from "@/services/auth";
 import { createPageUrl } from "@/utils";
 import { motion } from "framer-motion";
-import { Flame, Sword, Shield, Star, Zap, Trophy, ArrowRight, Sparkles, Crown } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 
-const PARTICLES = Array.from({ length: 20 }, (_, i) => ({
-  id: i,
-  x: Math.random() * 100,
-  y: Math.random() * 100,
-  size: Math.random() * 3 + 1,
-  delay: Math.random() * 3,
-  duration: Math.random() * 4 + 3,
-}));
+const QUEST_PREVIEW = {
+  category: "Fitness",
+  emoji: "💪",
+  title: "10 Minuten Stretching",
+  description: "Starte den Tag mit einem kurzen Dehnprogramm für Rücken und Schultern.",
+  duration: "10 Min",
+  xp: "+40 XP",
+};
 
 export default function Landing() {
-  const [glowing, setGlowing] = useState(false);
-
-  useEffect(() => {
-    const t = setInterval(() => setGlowing(g => !g), 2000);
-    return () => clearInterval(t);
-  }, []);
+  const [loading, setLoading] = useState(false);
 
   const handleStart = async () => {
+    setLoading(true);
     try {
       const isAuth = await auth.isAuthenticated();
       if (isAuth) window.location.href = createPageUrl("Home");
@@ -32,183 +28,124 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background overflow-hidden relative">
-
-      {/* Animated background */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-indigo-600/10 rounded-full blur-3xl" />
-        {PARTICLES.map(p => (
-          <motion.div
-            key={p.id}
-            className="absolute rounded-full bg-violet-400/30"
-            style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.size, height: p.size }}
-            animate={{ opacity: [0, 1, 0], y: [0, -30, -60] }}
-            transition={{ delay: p.delay, duration: p.duration, repeat: Infinity, ease: "easeOut" }}
-          />
-        ))}
-      </div>
-
-      {/* Nav */}
-      <header className="relative z-10 px-6 py-5 flex items-center justify-between max-w-5xl mx-auto w-full">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-900/40">
-            <Flame className="w-5 h-5 text-white" />
+    <div className="min-h-screen flex flex-col bg-background">
+      {/* Header */}
+      <header className="px-6 pt-12 pb-4 flex items-center justify-between max-w-md mx-auto w-full">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-violet-600 flex items-center justify-center">
+            <span className="text-white text-base">M</span>
           </div>
-          <span className="font-black text-foreground text-lg tracking-tight">Melius</span>
-
+          <span className="font-bold text-foreground text-lg tracking-tight">Melius</span>
         </div>
         <button
           onClick={handleStart}
-          className="text-sm font-bold text-violet-400 hover:text-violet-300 transition-colors flex items-center gap-1"
+          className="text-sm font-semibold text-violet-400 hover:text-violet-300 transition-colors"
         >
-          Anmelden <ArrowRight className="w-3.5 h-3.5" />
+          Anmelden
         </button>
       </header>
 
-      {/* Hero */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pb-12 pt-6 max-w-2xl mx-auto text-center">
+      {/* Main */}
+      <main className="flex-1 flex flex-col justify-between px-6 max-w-md mx-auto w-full pb-12">
+        {/* Hero Text */}
+        <div className="mt-10">
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="text-xs font-semibold text-violet-400 uppercase tracking-widest mb-4"
+          >
+            Täglich besser werden
+          </motion.p>
+          <motion.h1
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.08 }}
+            className="text-4xl font-black text-foreground leading-tight tracking-tight"
+          >
+            In 30 Sekunden
+            <br />
+            <span className="text-violet-400">deine erste Quest.</span>
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.16 }}
+            className="text-base text-muted-foreground mt-4 leading-relaxed"
+          >
+            Melius gibt dir jeden Tag eine persönliche Aufgabe — klein genug um zu starten, groß genug um etwas zu verändern.
+          </motion.p>
+        </div>
 
-        {/* Level badge */}
+        {/* Quest Preview Card */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4 }}
-          className="inline-flex items-center gap-2 bg-amber-950/60 text-amber-300 px-4 py-2 rounded-full text-xs font-black border border-amber-700/40 mb-6 uppercase tracking-widest"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.28 }}
+          className="mt-10"
         >
-          <Crown className="w-3.5 h-3.5" />
-          Starte dein Abenteuer
+          <p className="text-xs font-semibold text-muted-foreground mb-3 uppercase tracking-wider">Beispiel Quest für heute</p>
+          <div className="bg-card border border-white/10 rounded-2xl p-5">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-lg">{QUEST_PREVIEW.emoji}</span>
+              <span className="text-xs font-bold text-violet-400 uppercase tracking-wide">{QUEST_PREVIEW.category}</span>
+            </div>
+            <p className="font-black text-foreground text-base leading-snug">{QUEST_PREVIEW.title}</p>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{QUEST_PREVIEW.description}</p>
+            <div className="flex items-center gap-4 mt-4 pt-4 border-t border-white/8">
+              <span className="text-xs text-muted-foreground">⏱ {QUEST_PREVIEW.duration}</span>
+              <span className="text-xs text-violet-400 font-semibold">{QUEST_PREVIEW.xp}</span>
+              <span className="ml-auto text-xs font-bold text-emerald-400 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Heute machbar
+              </span>
+            </div>
+          </div>
         </motion.div>
 
-        {/* Title */}
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="text-5xl sm:text-7xl font-black text-foreground leading-tight tracking-tighter"
-        >
-          Level up
-          <br />
-          <span className="bg-gradient-to-r from-violet-400 via-fuchsia-400 to-indigo-400 bg-clip-text text-transparent">
-            dein Leben.
-          </span>
-        </motion.h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="text-base text-slate-400 max-w-sm mx-auto leading-relaxed mt-5"
-        >
-          Tägliche Quests, XP-Belohnungen und ein Skill-Tree — dein echtes Leben als RPG.
-        </motion.p>
-
-        {/* CTA */}
-        <motion.button
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.97 }}
-          onClick={handleStart}
-          className="mt-8 relative inline-flex items-center gap-3 bg-gradient-to-r from-violet-500 to-indigo-600 text-white px-10 py-4 rounded-2xl text-base font-black shadow-2xl shadow-violet-900/60 hover:shadow-violet-800/60 transition-shadow"
-        >
-          <Sword className="w-5 h-5" />
-          Abenteuer beginnen
-          <ArrowRight className="w-5 h-5" />
-          {/* glow ring */}
-          <motion.span
-            className="absolute inset-0 rounded-2xl border-2 border-violet-400/50"
-            animate={{ opacity: glowing ? 1 : 0.2, scale: glowing ? 1.04 : 1 }}
-            transition={{ duration: 1 }}
-          />
-        </motion.button>
-
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
-          className="mt-3 text-xs text-slate-600 font-medium"
-        >
-          Kostenlos · Kein Abo nötig
-        </motion.p>
-
-        {/* Feature cards – RPG style */}
+        {/* Points */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
-          className="grid grid-cols-2 gap-3 mt-14 w-full"
+          transition={{ duration: 0.4, delay: 0.38 }}
+          className="mt-8 space-y-3"
         >
           {[
-            {
-              icon: Sword,
-              label: "Tägliche Quests",
-              desc: "Personalisierte Challenges warten auf dich",
-              color: "from-violet-500/20 to-violet-600/10",
-              iconColor: "text-violet-400",
-              border: "border-violet-700/30",
-            },
-            {
-              icon: Zap,
-              label: "XP & Level-Up",
-              desc: "Werde stärker mit jedem Schritt",
-              color: "from-amber-500/20 to-amber-600/10",
-              iconColor: "text-amber-400",
-              border: "border-amber-700/30",
-            },
-            {
-              icon: Shield,
-              label: "Streak-Shield",
-              desc: "Schütze deinen Streak-Rekord",
-              color: "from-emerald-500/20 to-emerald-600/10",
-              iconColor: "text-emerald-400",
-              border: "border-emerald-700/30",
-            },
-            {
-              icon: Trophy,
-              label: "Echte Belohnungen",
-              desc: "Sammle Coins & exklusive Coupons",
-              color: "from-rose-500/20 to-rose-600/10",
-              iconColor: "text-rose-400",
-              border: "border-rose-700/30",
-            },
-          ].map((f, i) => (
-            <motion.div
-              key={i}
-              whileHover={{ y: -3, scale: 1.02 }}
-              transition={{ duration: 0.15 }}
-              className={`bg-gradient-to-br ${f.color} rounded-2xl p-4 border ${f.border} text-left`}
-            >
-              <div className={`w-9 h-9 rounded-xl bg-black/20 flex items-center justify-center mb-3`}>
-                <f.icon className={`w-5 h-5 ${f.iconColor}`} />
+            "Quests passen sich deinem Level an",
+            "Täglich neue Aufgaben in deinen Bereichen",
+            "Fortschritt sichtbar — Tag für Tag",
+          ].map((item, i) => (
+            <div key={i} className="flex items-start gap-3">
+              <div className="w-5 h-5 rounded-full bg-violet-600/20 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-violet-400" />
               </div>
-              <p className="text-xs font-black text-foreground">{f.label}</p>
-              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{f.desc}</p>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Stats bar */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7 }}
-          className="flex items-center gap-6 mt-10 text-center"
-        >
-          {[
-            { value: "10K+", label: "Quests erledigt" },
-            { value: "500+", label: "Helden aktiv" },
-            { value: "4.9★", label: "Bewertung" },
-          ].map((s, i) => (
-            <div key={i} className="flex-1">
-              <p className="text-lg font-black text-foreground">{s.value}</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">{s.label}</p>
+              <p className="text-sm text-muted-foreground leading-snug">{item}</p>
             </div>
           ))}
         </motion.div>
 
-      </div>
+        {/* CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.48 }}
+          className="mt-10"
+        >
+          <button
+            onClick={handleStart}
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 active:scale-[0.98] text-white font-bold text-base py-4 rounded-2xl shadow-lg shadow-violet-900/30 transition-all disabled:opacity-70"
+          >
+            {loading ? (
+              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            ) : (
+              <>
+                Jetzt starten <ArrowRight className="w-4 h-4" />
+              </>
+            )}
+          </button>
+          <p className="text-center text-xs text-muted-foreground mt-3">Kostenlos · Kein Abo</p>
+        </motion.div>
+      </main>
     </div>
   );
 }

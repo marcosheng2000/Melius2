@@ -214,37 +214,32 @@ export default function Quests() {
   return (
     <>
       <PullToRefresh onRefresh={() => queryClient.invalidateQueries({ queryKey: questsKey })}>
-        <div className="max-w-lg mx-auto px-4 pt-5 pb-36 space-y-5">
+        <div className="max-w-lg mx-auto px-4 pt-6 pb-36 space-y-5">
 
           {/* Header */}
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-            <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">⚔ {moment().format("dddd, D. MMMM")}</p>
-            <h1 className="text-2xl font-black text-foreground mt-1">Tägliche Quests</h1>
+            <p className="text-xs text-muted-foreground font-medium">{moment().format("dddd, D. MMMM")}</p>
+            <h1 className="text-2xl font-black text-foreground mt-0.5">Deine Quests</h1>
           </motion.div>
 
-          {/* XP-Level & Streak */}
+          {/* Tier + Streak kompakt */}
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 }}
-            className="flex gap-3">
-            {/* Schwierigkeit */}
-            <div className={`flex-1 rounded-2xl border p-3 ${tierStyle.bg} ${tierStyle.border}`}>
-              <div className="flex items-center gap-1.5 mb-1.5">
-                <span className="text-base">{currentTier?.emoji}</span>
-                <span className={`text-xs font-black ${tierStyle.text}`}>{currentTier?.label}</span>
+            className="bg-card border border-white/10 rounded-2xl p-4 flex items-center gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-1.5 mb-2">
+                <span className="text-sm">{currentTier?.emoji}</span>
+                <span className={`text-xs font-bold ${tierStyle.text}`}>{currentTier?.label}</span>
               </div>
-              <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
-                <span>{totalXp} XP</span>
-                {nextXp && <span>→ {nextXp}</span>}
-              </div>
-              <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div className="h-1.5 rounded-full bg-white/8 overflow-hidden">
                 <div className={`h-full rounded-full transition-all duration-700 ${tierStyle.bar}`}
                   style={{ width: `${nextXp ? Math.min((totalXp / nextXp) * 100, 100) : 100}%` }} />
               </div>
+              <p className="text-[10px] text-muted-foreground mt-1.5">{totalXp}{nextXp ? ` / ${nextXp} XP` : " XP"}</p>
             </div>
-            {/* Streak */}
-            <div className="bg-orange-950/40 border border-orange-700/40 rounded-2xl p-3 flex flex-col items-center justify-center min-w-[72px]">
-              <span className="text-xl">🔥</span>
-              <span className="text-lg font-black text-orange-300 leading-tight">{profile?.current_streak || 0}</span>
-              <span className="text-[10px] text-orange-500 font-bold">STREAK</span>
+            <div className="flex flex-col items-center px-4 border-l border-white/8">
+              <span className="text-xl leading-none mb-0.5">🔥</span>
+              <span className="text-lg font-black text-foreground leading-tight">{profile?.current_streak || 0}</span>
+              <span className="text-[10px] text-muted-foreground">Streak</span>
             </div>
           </motion.div>
 
@@ -313,27 +308,22 @@ export default function Quests() {
             </motion.div>
           )}
 
-          {/* Schwierigkeits-Übersicht */}
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3">Dein Fortschritt</p>
-            <div className="space-y-2">
+          {/* Fortschritts-Stufen kompakt */}
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+            className="bg-card border border-white/10 rounded-2xl p-4">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Quest-Stufen</p>
+            <div className="grid grid-cols-4 gap-2">
               {DIFFICULTY_TIERS.map(tier => {
                 const style = TIER_STYLES[tier.key];
                 const isUnlocked = totalXp >= tier.xpThreshold;
                 const isCurrent = tier.key === currentDifficulty;
                 return (
-                  <div key={tier.key}
-                    className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all ${
-                      isCurrent ? `${style.bg} ${style.border}` : "bg-card/40 border-white/5 opacity-50"
-                    }`}>
-                    <span className="text-base">{isUnlocked ? tier.emoji : "🔒"}</span>
-                    <div className="flex-1">
-                      <p className={`text-xs font-black ${isCurrent ? style.text : "text-muted-foreground"}`}>
-                        {tier.label} {isCurrent && "← aktuell"}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">{tier.description} · ab {tier.xpThreshold} XP</p>
-                    </div>
-                    {!isUnlocked && <Lock className="w-3 h-3 text-muted-foreground" />}
+                  <div key={tier.key} className={`text-center p-2.5 rounded-xl border transition-all ${
+                    isCurrent ? `${style.bg} ${style.border}` : "border-white/5 opacity-40"
+                  }`}>
+                    <span className="text-lg block mb-1">{isUnlocked ? tier.emoji : "🔒"}</span>
+                    <p className={`text-[10px] font-bold leading-tight ${isCurrent ? style.text : "text-muted-foreground"}`}>{tier.label}</p>
+                    {!isUnlocked && <p className="text-[9px] text-muted-foreground mt-0.5">{tier.xpThreshold} XP</p>}
                   </div>
                 );
               })}
