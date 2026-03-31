@@ -73,10 +73,10 @@ export default function Layout({ children, currentPageName }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
 
-      {/* Top Bar — minimalistisch */}
+      {/* Top Bar */}
       {!hideNav && (
-        <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-white/5">
-          <div className="max-w-lg mx-auto px-5 h-14 flex items-center justify-between">
+        <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-xl border-b border-white/5">
+          <div className="max-w-lg mx-auto px-5 h-13 flex items-center justify-between" style={{ height: "52px" }}>
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-violet-600 flex items-center justify-center">
@@ -85,17 +85,19 @@ export default function Layout({ children, currentPageName }) {
               <span className="font-bold text-sm text-foreground tracking-tight">Melius</span>
             </Link>
 
-            {/* Right: Streak + Coins + Theme */}
-            <div className="flex items-center gap-2">
+            {/* Right */}
+            <div className="flex items-center gap-1.5">
               {profile && (
                 <div className="flex items-center gap-3 mr-1">
-                  <div className="flex items-center gap-1">
-                    <Flame className="w-3.5 h-3.5 text-orange-400" />
-                    <span className="text-xs font-bold text-orange-300 tabular-nums">{profile.current_streak || 0}</span>
-                  </div>
+                  {(profile.current_streak || 0) > 0 && (
+                    <div className="flex items-center gap-1">
+                      <Flame className="w-3.5 h-3.5 text-orange-400" />
+                      <span className="text-xs font-bold text-foreground tabular-nums">{profile.current_streak}</span>
+                    </div>
+                  )}
                   <div className="flex items-center gap-1">
                     <Coins className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="text-xs font-bold text-amber-300 tabular-nums">{(profile.coin_balance || 0).toLocaleString()}</span>
+                    <span className="text-xs font-semibold text-foreground tabular-nums">{(profile.coin_balance || 0).toLocaleString()}</span>
                   </div>
                 </div>
               )}
@@ -105,13 +107,13 @@ export default function Layout({ children, currentPageName }) {
                 className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
               >
                 {theme === "dark"
-                  ? <Sun className="w-3.5 h-3.5 text-slate-400" />
-                  : <Moon className="w-3.5 h-3.5 text-slate-500" />
+                  ? <Sun className="w-3.5 h-3.5 text-muted-foreground" />
+                  : <Moon className="w-3.5 h-3.5 text-muted-foreground" />
                 }
               </button>
               {user?.role === "admin" && (
                 <Link to={createPageUrl("Admin")} className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors">
-                  <Shield className="w-3.5 h-3.5 text-slate-400" />
+                  <Shield className="w-3.5 h-3.5 text-muted-foreground" />
                 </Link>
               )}
             </div>
