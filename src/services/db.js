@@ -127,3 +127,5 @@ export const CalendarGoalRepo       = makeRepo("CalendarGoal");
 export const UserCharacterRepo      = makeRepo("UserCharacter");
 export const CharacterRepo          = makeRepo("Character");
 export const QuestRepo              = makeRepo("Quest");
+export const AchievementRepo        = makeRepo("Achievement");
+export const WeeklyGoalRepo         = makeRepo("WeeklyGoal");

@@ -4,13 +4,16 @@ import { createPageUrl } from "@/utils";
 import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { Flame, Coins, Star, Trophy, Sparkles, ChevronRight, Zap, TrendingUp, GitBranch, Swords } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import moment from "moment";
 import "moment/locale/de";
 import StatPill from "@/components/home/StatPill";
 import ActiveCompanionCard from "@/components/companion/ActiveCompanionCard";
 import PullToRefresh from "@/components/ui/PullToRefresh";
+import WeeklyGoalCard from "@/components/home/WeeklyGoalCard";
 import { useTabState } from "@/lib/TabStateContext";
+import { base44 } from "@/api/base44Client";
+import { getCurrentWeekKey, generateWeeklyGoals } from "@/lib/weeklyGoals";
 
 moment.locale("de");
 
@@ -33,6 +36,8 @@ export default function Home() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [todayStats, setTodayStats] = useState({ completed: 0, total: 0 });
+  const [weeklyGoals, setWeeklyGoals] = useState([]);
+  const [comebackBonus, setComebackBonus] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const today = moment().format("YYYY-MM-DD");
@@ -65,6 +70,24 @@ export default function Home() {
       completed: todayChallenges.filter(c => c.status === "completed").length,
       total: todayChallenges.length,
     });
+
+    // Comeback-Bonus: Nutzer war länger weg
+    if (prof?.last_completed_date) {
+      const daysSince = moment(today).diff(moment(prof.last_completed_date), "days");
+      if (daysSince >= 2 && daysSince <= 14) {
+        setComebackBonus(`Schön, dass du wieder da bist! 🙌 ${daysSince} Tage Pause – heute neu starten.`);
+      }
+    }
+
+    // Wochenziele laden oder erstellen
+    const week = getCurrentWeekKey();
+    let wg = await base44.entities.WeeklyGoal.filter({ user_email: u.email, week });
+    if (wg.length === 0 && prof) {
+      const goals = generateWeeklyGoals({ user: u, profile: prof, category: prof?.goals?.[0] });
+      const created = await Promise.all(goals.map(g => base44.entities.WeeklyGoal.create(g)));
+      wg = created;
+    }
+    setWeeklyGoals(wg);
 
     setLoading(false);
   };
@@ -143,6 +166,23 @@ export default function Home() {
         </p>
       </motion.div>
 
+      {/* Comeback-Bonus */}
+      <AnimatePresence>
+        {comebackBonus && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="bg-violet-950/50 border border-violet-700/40 rounded-2xl p-4 flex items-start gap-3"
+          >
+            <span className="text-2xl shrink-0">🦅</span>
+            <div className="flex-1">
+              <p className="text-sm font-black text-foreground">Comeback!</p>
+              <p className="text-xs text-violet-300 mt-0.5">{comebackBonus}</p>
+            </div>
+            <button onClick={() => setComebackBonus(null)} className="text-muted-foreground text-lg leading-none">×</button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Heutige Quests – nur Zusammenfassung */}
       {todayStats.total > 0 && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
@@ -192,6 +232,13 @@ export default function Home() {
           <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-violet-400 transition-colors" />
         </Link>
       </motion.div>
+
+      {/* Wochenziele */}
+      {weeklyGoals.length > 0 && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.115 }}>
+          <WeeklyGoalCard goals={weeklyGoals} />
+        </motion.div>
+      )}
 
       {/* Aktiver Begleiter */}
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>

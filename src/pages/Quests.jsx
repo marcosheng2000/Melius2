@@ -150,6 +150,7 @@ export default function Quests() {
         id: quest.id, title: quest.title, status: quest.status,
         coin_reward: quest.coin_reward, xp_reward: quest.xp_reward,
         category: quest.category, estimated_minutes: quest.duration_minutes,
+        difficulty: quest.difficulty, _source: "quest",
       };
       return completeChallenge({ challenge: challengeForReward, profile, user, today });
     },
@@ -158,7 +159,7 @@ export default function Quests() {
         (old || []).map(q => q.id === quest.id ? { ...q, status: "completed" } : q)
       );
     },
-    onSuccess: ({ updatedProfile, coinsEarned, xpEarned }) => {
+    onSuccess: ({ updatedProfile, coinsEarned, xpEarned, newLevel, oldLevel, newAchievements, rareBonus }) => {
       setProfile(updatedProfile);
       queryClient.invalidateQueries({ queryKey: questsKey });
       setCompletionData({
@@ -166,6 +167,10 @@ export default function Quests() {
         coinsEarned,
         xpEarned,
         streak: updatedProfile.current_streak || 0,
+        newLevel: newLevel > (oldLevel || 0) ? newLevel : null,
+        oldLevel,
+        newAchievements: newAchievements || [],
+        rareBonus,
       });
     },
   });
@@ -372,6 +377,10 @@ export default function Quests() {
             coinsEarned={completionData.coinsEarned}
             xpEarned={completionData.xpEarned}
             streak={completionData.streak}
+            newLevel={completionData.newLevel}
+            oldLevel={completionData.oldLevel}
+            newAchievements={completionData.newAchievements}
+            rareBonus={completionData.rareBonus}
             onContinue={() => {
               setCompletionData(null);
               setActiveQuest(null);

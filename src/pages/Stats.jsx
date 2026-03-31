@@ -3,10 +3,11 @@ import { motion } from "framer-motion";
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
-import { Flame, Coins, Zap, Target, TrendingUp, Calendar } from "lucide-react";
+import { Flame, Coins, Zap, Target, Trophy } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import auth from "@/services/auth";
 import { UserProfileRepo } from "@/services/db";
+import AchievementsGrid from "@/components/achievements/AchievementsGrid";
 import moment from "moment";
 import "moment/locale/de";
 
@@ -80,20 +81,27 @@ export default function Stats() {
   const [challenges, setChallenges] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [profile, setProfile] = useState(null);
+  const [achievements, setAchievements] = useState([]);
+  const [weeklyGoals, setWeeklyGoals] = useState([]);
   const [loading, setLoading] = useState(true);
+  const week = moment().format("GGGG-[W]WW");
 
   useEffect(() => { init(); }, []);
 
   const init = async () => {
     const u = await auth.me();
-    const [profiles, chals, txs] = await Promise.all([
+    const [profiles, chals, txs, ach, wg] = await Promise.all([
       UserProfileRepo.filter({ created_by: u.email }),
       base44.entities.DailyChallenge.filter({ user_email: u.email }, "-created_date", 200),
       base44.entities.Transaction.filter({ user_email: u.email }, "-created_date", 200),
+      base44.entities.Achievement.filter({ user_email: u.email }),
+      base44.entities.WeeklyGoal.filter({ user_email: u.email, week }),
     ]);
     if (profiles.length > 0) setProfile(profiles[0]);
     setChallenges(chals);
     setTransactions(txs);
+    setAchievements(ach);
+    setWeeklyGoals(wg);
     setLoading(false);
   };
 
@@ -222,6 +230,44 @@ export default function Stats() {
           <p className="text-xs text-muted-foreground">Bester Streak aller Zeiten</p>
           <p className="text-2xl font-black text-orange-300">{profile?.best_streak || 0} <span className="text-base font-semibold">Tage</span></p>
         </div>
+      </div>
+
+      {/* Wochenziele */}
+      {weeklyGoals.length > 0 && (
+        <div className="bg-card border border-white/10 rounded-2xl p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <Target className="w-4 h-4 text-violet-400" />
+            <p className="text-sm font-black text-foreground">Wochenziele</p>
+          </div>
+          <div className="space-y-4">
+            {weeklyGoals.map((goal, i) => {
+              const pct = Math.min(100, Math.round(((goal.progress || 0) / goal.target) * 100));
+              const done = goal.status === "completed";
+              return (
+                <div key={goal.id} className={done ? "opacity-70" : ""}>
+                  <div className="flex justify-between text-xs mb-1">
+                    <span className="font-bold text-foreground">{done ? "✓ " : ""}{goal.title}</span>
+                    <span className="text-muted-foreground">{goal.progress || 0}/{goal.target}</span>
+                  </div>
+                  <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ duration: 0.7, delay: i * 0.1 }}
+                      className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-violet-500"}`}
+                    />
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1">{goal.description}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Achievements */}
+      <div className="bg-card border border-white/10 rounded-2xl p-4">
+        <AchievementsGrid unlockedAchievements={achievements} />
       </div>
     </div>
   );

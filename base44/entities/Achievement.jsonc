@@ -1,0 +1,48 @@
+{
+  "name": "Achievement",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "key": {
+      "type": "string",
+      "description": "Eindeutiger Achievement-Key z.B. first_quest, streak_7"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "emoji": {
+      "type": "string"
+    },
+    "rarity": {
+      "type": "string",
+      "enum": [
+        "common",
+        "rare",
+        "epic",
+        "legendary"
+      ],
+      "default": "common"
+    },
+    "unlocked_at": {
+      "type": "string"
+    },
+    "bonus_coins": {
+      "type": "number",
+      "default": 0
+    },
+    "bonus_xp": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "user_email",
+    "key",
+    "title"
+  ]
+}

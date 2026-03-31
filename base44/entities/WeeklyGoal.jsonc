@@ -1,0 +1,64 @@
+{
+  "name": "WeeklyGoal",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "week": {
+      "type": "string",
+      "description": "ISO-Woche z.B. 2026-W13"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "target": {
+      "type": "number",
+      "description": "Zielwert z.B. 5 Quests"
+    },
+    "progress": {
+      "type": "number",
+      "default": 0
+    },
+    "category": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "quests",
+        "streak",
+        "category",
+        "xp"
+      ],
+      "default": "quests"
+    },
+    "coin_reward": {
+      "type": "number",
+      "default": 50
+    },
+    "xp_reward": {
+      "type": "number",
+      "default": 100
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "completed",
+        "failed"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "user_email",
+    "week",
+    "title",
+    "target",
+    "type"
+  ]
+}
