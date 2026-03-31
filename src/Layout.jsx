@@ -5,14 +5,14 @@ import { createPageUrl } from "@/utils";
 import { UserProfileRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { useTheme } from "@/lib/ThemeContext";
-import { Home, User, Shield, Sun, Moon, Calendar, Sparkles, Swords, Coins, Flame } from "lucide-react";
+import { Home, User, Shield, Sun, Moon, Calendar, Users, Swords, Coins, Flame } from "lucide-react";
 
 const navItems = [
-  { name: "Kalender",   icon: Calendar,   page: "Planner" },
-  { name: "Charaktere", icon: Sparkles,   page: "Characters" },
-  { name: "Home",       icon: Home,       page: "Home", isCenter: true },
-  { name: "Quests",     icon: Swords,     page: "Quests" },
-  { name: "Profil",     icon: User,       page: "Profile" },
+  { name: "Home",      icon: Home,     page: "Home" },
+  { name: "Quests",    icon: Swords,   page: "Quests" },
+  { name: "Community", icon: Users,    page: "Community" },
+  { name: "Kalender",  icon: Calendar, page: "Planner" },
+  { name: "Profil",    icon: User,     page: "Profile" },
 ];
 
 const PAGE_TO_TAB = {
@@ -73,9 +73,46 @@ export default function Layout({ children, currentPageName }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
 
-      {/* Top Bar */}
+      {/* Top Navigation Bar */}
       {!hideNav && (
-        <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-xl border-b border-white/5">
+        <nav
+          aria-label="Hauptnavigation"
+          className="sticky top-0 z-50 bg-card/98 backdrop-blur-2xl border-b-2 border-violet-500/20 shadow-lg shadow-violet-900/10"
+          style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+          <div className="max-w-lg mx-auto flex items-center h-[62px]">
+            {navItems.map((item) => {
+              const targetPath = `/${item.page}`;
+              const isActive = currentPageName === item.page || PAGE_TO_TAB[currentPageName] === item.page;
+              return (
+                <Link
+                  key={item.page}
+                  to={targetPath}
+                  aria-label={item.name}
+                  aria-current={isActive ? "page" : undefined}
+                  className="flex flex-col items-center justify-center flex-1 h-full gap-1 relative"
+                >
+                  <motion.div whileTap={{ scale: 0.85 }}>
+                    <item.icon
+                      className={`w-5 h-5 transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}
+                      strokeWidth={isActive ? 2.5 : 1.75}
+                    />
+                  </motion.div>
+                  <span className={`text-[10px] font-semibold transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}>
+                    {item.name}
+                  </span>
+                  {isActive && (
+                    <motion.div layoutId="active-indicator" className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-full bg-violet-400" />
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
+      {/* Old header placeholder for logo/coins — keep as slim bar */}
+      {!hideNav && (
+        <header className="sticky top-[62px] z-40 bg-background/95 backdrop-blur-xl border-b border-white/5">
           <div className="max-w-lg mx-auto px-5 h-13 flex items-center justify-between" style={{ height: "52px" }}>
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2">
@@ -122,7 +159,7 @@ export default function Layout({ children, currentPageName }) {
       )}
 
       {/* Content */}
-      <main className={`flex-1 overflow-y-auto ${!hideNav ? "pb-28" : ""}`}>
+      <main className="flex-1 overflow-y-auto">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
@@ -137,72 +174,7 @@ export default function Layout({ children, currentPageName }) {
         </AnimatePresence>
       </main>
 
-      {/* Bottom Navigation */}
-      {!hideNav && (
-        <nav
-          aria-label="Hauptnavigation"
-          className="fixed bottom-0 left-0 right-0 z-50"
-          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
-        >
-          <div className="bg-card/96 backdrop-blur-2xl border-t border-white/8 w-full">
-            <div className="max-w-lg mx-auto flex items-center justify-around h-[60px]">
-              {navItems.map((item) => {
-                const targetPath = `/${item.page}`;
-                const isActive = currentPageName === item.page || PAGE_TO_TAB[currentPageName] === item.page;
 
-                if (item.isCenter) {
-                  return (
-                    <Link
-                      key={item.page}
-                      to={targetPath}
-                      aria-label={item.name}
-                      aria-current={isActive ? "page" : undefined}
-                      className="flex flex-col items-center justify-center flex-1 -mt-4"
-                    >
-                      <motion.div
-                        whileTap={{ scale: 0.9 }}
-                        className={`w-14 h-14 rounded-2xl flex items-center justify-center shadow-xl transition-colors ${
-                          isActive
-                            ? "bg-violet-500 shadow-violet-500/50"
-                            : "bg-violet-600 shadow-violet-900/50"
-                        }`}
-                      >
-                        <item.icon className="w-6 h-6 text-white" strokeWidth={2} />
-                      </motion.div>
-                      <span className={`text-[10px] font-semibold mt-1 transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}>
-                        {item.name}
-                      </span>
-                    </Link>
-                  );
-                }
-
-                return (
-                  <Link
-                    key={item.page}
-                    to={targetPath}
-                    aria-label={item.name}
-                    aria-current={isActive ? "page" : undefined}
-                    className="flex flex-col items-center justify-center flex-1 h-full gap-1"
-                  >
-                    <motion.div whileTap={{ scale: 0.88 }}>
-                      <item.icon
-                        className={`w-5 h-5 transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}
-                        strokeWidth={isActive ? 2.5 : 1.75}
-                      />
-                    </motion.div>
-                    <span className={`text-[10px] font-semibold transition-colors ${isActive ? "text-violet-400" : "text-slate-500"}`}>
-                      {item.name}
-                    </span>
-                    {isActive && (
-                      <motion.div layoutId="active-dot" className="w-1 h-1 rounded-full bg-violet-400" />
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </nav>
-      )}
     </div>
   );
 }

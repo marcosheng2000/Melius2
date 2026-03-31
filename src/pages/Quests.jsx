@@ -88,9 +88,12 @@ export default function Quests() {
     enabled: !!user && !!activeCategory,
   });
 
-  // Auto-generieren wenn noch keine Quests
+  // Auto-generieren: nur wenn noch keine Quests für heute existieren
+  // (und NICHT wenn alle bereits erledigt sind - dann warten bis morgen)
   useEffect(() => {
-    if (ready && user && profile && activeCategory && !loadingQuests && quests.length === 0 && !generatingSet) {
+    if (!ready || !user || !profile || !activeCategory || loadingQuests || generatingSet) return;
+    // Keine Quests vorhanden → generieren
+    if (quests.length === 0) {
       handleGenerate();
     }
   }, [ready, user, profile, activeCategory, loadingQuests, quests.length]);
@@ -104,16 +107,17 @@ export default function Quests() {
     setGeneratingSet(false);
   };
 
-  // Reroll adaptive Quest
+  // Reroll: ersetzt die aktive (nicht abgeschlossene) Quest
   const handleReroll = async () => {
     if (rerolling || rerollsToday >= MAX_REROLLS) return;
-    const adaptiveQuest = quests.find(q => q.is_adaptive && q.status !== "completed");
-    if (!adaptiveQuest) return;
+    // Ersetze die reguläre Quest (oder die erste offene)
+    const questToReplace = quests.find(q => q.status !== "completed");
+    if (!questToReplace) return;
     setRerolling(true);
 
     const difficulty = getDifficultyForXp(profile?.total_xp || 0);
     const newQuest = await generateAdaptiveQuest({ user, profile, category: activeCategory, difficulty, today });
-    await QuestRepo.update(adaptiveQuest.id, {
+    await QuestRepo.update(questToReplace.id, {
       title: newQuest.title,
       description: newQuest.description,
       duration_minutes: newQuest.duration_minutes,
@@ -268,7 +272,7 @@ export default function Quests() {
               {generatingSet && (
                 <div className="text-center py-4">
                   <Loader2 className="w-6 h-6 text-violet-400 mx-auto animate-spin" />
-                  <p className="text-xs text-muted-foreground mt-2">✨ Deine Quests werden erstellt…</p>
+                  <p className="text-xs text-muted-foreground mt-2">Quests werden erstellt…</p>
                 </div>
               )}
             </div>
@@ -277,33 +281,48 @@ export default function Quests() {
               className="space-y-4">
 
               {/* Reguläre Quest */}
-              {regularQuest && <QuestCard quest={regularQuest} tierStyle={tierStyle} currentTier={currentTier} activeQuest={activeQuest} onStart={handleStart} />}
-
-              {/* Adaptive Quest */}
-              {adaptiveQuest && (
+              {regularQuest && (
                 <div className="relative">
-                  <QuestCard
-                    quest={adaptiveQuest}
-                    tierStyle={tierStyle}
-                    currentTier={currentTier}
-                    activeQuest={activeQuest}
-                    onStart={handleStart}
-                    isAdaptive
-                  />
-                  {/* Reroll Button */}
-                  {adaptiveQuest.status !== "completed" && (
+                  <QuestCard quest={regularQuest} tierStyle={tierStyle} currentTier={currentTier} activeQuest={activeQuest} onStart={handleStart} />
+                  {/* Reroll für reguläre Quest */}
+                  {regularQuest.status !== "completed" && (
                     <div className="absolute top-3 right-3">
                       <button
                         onClick={handleReroll}
                         disabled={rerolling || rerollsToday >= MAX_REROLLS}
+                        title={`${MAX_REROLLS - rerollsToday} Rerolls übrig`}
                         className="flex items-center gap-1 text-[10px] font-bold text-violet-400 bg-violet-950/60 border border-violet-700/40 px-2 py-1 rounded-lg disabled:opacity-40 hover:border-violet-500 transition-all"
                       >
                         {rerolling ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <RefreshCw className="w-2.5 h-2.5" />}
-                        {MAX_REROLLS - rerollsToday} left
+                        {MAX_REROLLS - rerollsToday}×
                       </button>
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* Adaptive Quest */}
+              {adaptiveQuest && (
+                <QuestCard
+                  quest={adaptiveQuest}
+                  tierStyle={tierStyle}
+                  currentTier={currentTier}
+                  activeQuest={activeQuest}
+                  onStart={handleStart}
+                  isAdaptive
+                />
+              )}
+
+              {/* Alle erledigt → morgen neue */}
+              {quests.length > 0 && quests.every(q => q.status === "completed") && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                  className="bg-emerald-950/30 border border-emerald-700/30 rounded-2xl p-5 text-center"
+                >
+                  <p className="text-2xl mb-2">🎉</p>
+                  <p className="font-bold text-foreground text-sm">Alle Quests erledigt!</p>
+                  <p className="text-xs text-muted-foreground mt-1">Morgen kommen neue Quests für dich.</p>
+                </motion.div>
               )}
             </motion.div>
           )}
