@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { Dumbbell, BookOpen, Brain, Briefcase, Users, Star, Lock, CheckCircle, Zap, X } from "lucide-react";
 
 const catConfig = {
@@ -51,6 +52,7 @@ function NodeDetail({ node, onClose }) {
 
 function SkillTreeBranch({ catId, cfg, catXp, nodes }) {
   const [openNode, setOpenNode] = useState(null);
+  const navigate = useNavigate();
 
   const milestones = MILESTONES[catId] || [];
   const treeNodes = milestones.map((label, i) => {
@@ -97,8 +99,8 @@ function SkillTreeBranch({ catId, cfg, catXp, nodes }) {
               {/* Node */}
               <div className="relative shrink-0 flex flex-col items-center gap-1.5">
                 <button
-                  onClick={() => setOpenNode(openNode === node.id ? null : node.id)}
-                  className={`relative w-14 h-14 rounded-2xl flex items-center justify-center transition-all border-2 ${
+                   onClick={() => node.unlocked ? navigate("/Quests") : setOpenNode(openNode === node.id ? null : node.id)}
+                   className={`relative w-14 h-14 rounded-2xl flex items-center justify-center transition-all border-2 ${
                     node.unlocked
                       ? `bg-gradient-to-br ${cfg.gradient} border-transparent shadow-lg ${cfg.glow} shadow-md`
                       : "bg-white/5 border-white/10"
