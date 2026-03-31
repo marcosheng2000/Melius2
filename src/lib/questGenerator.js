@@ -1,11 +1,14 @@
 /**
  * QUEST GENERATOR
- * Generiert 1 Quest pro Tag pro Kategorie.
- * Schwierigkeit steigt mit XP des Nutzers.
+ * 1 reguläre Quest + 1 adaptive Quest pro Tag pro Kategorie.
+ * Schwierigkeit steigt mit XP.
+ * Templates dienen als Basis – KI personalisiert.
+ * Max. 3 Rerolls pro Tag für adaptive Quest.
  */
 
 import { invokeLLM } from "@/services/ai";
 import moment from "moment";
+import { getTemplatesForDifficulty } from "./questTemplates";
 
 export const DIFFICULTY_TIERS = [
   {
@@ -14,7 +17,7 @@ export const DIFFICULTY_TIERS = [
     emoji: "🌱",
     color: "emerald",
     description: "2–5 Min, sehr leicht",
-    xpThreshold: 0,      // 0–199 XP
+    xpThreshold: 0,
   },
   {
     key: "everyday",
@@ -22,7 +25,7 @@ export const DIFFICULTY_TIERS = [
     emoji: "⚡",
     color: "sky",
     description: "5–15 Min, normal",
-    xpThreshold: 200,    // 200–699 XP
+    xpThreshold: 200,
   },
   {
     key: "hard",
@@ -30,7 +33,7 @@ export const DIFFICULTY_TIERS = [
     emoji: "🔥",
     color: "orange",
     description: "20–45 Min, anspruchsvoll",
-    xpThreshold: 700,    // 700–1999 XP
+    xpThreshold: 700,
   },
   {
     key: "unbreakable",
@@ -38,17 +41,13 @@ export const DIFFICULTY_TIERS = [
     emoji: "💀",
     color: "red",
     description: "45–90 Min, extreme Disziplin",
-    xpThreshold: 2000,   // 2000+ XP
+    xpThreshold: 2000,
   },
 ];
 
-/**
- * Berechnet die Schwierigkeit basierend auf dem Total-XP des Nutzers.
- */
 export function getDifficultyForXp(totalXp = 0) {
   const tiers = [...DIFFICULTY_TIERS].reverse();
-  const tier = tiers.find(t => totalXp >= t.xpThreshold);
-  return tier?.key || "effortless";
+  return (tiers.find(t => totalXp >= t.xpThreshold) || DIFFICULTY_TIERS[0]).key;
 }
 
 const CATEGORY_CONTEXT = {
@@ -73,36 +72,74 @@ const DIFFICULTY_DURATIONS = {
 };
 
 /**
- * Generiert 1 Quest für heute basierend auf Kategorie + XP-Schwierigkeit.
+ * Generiert 2 Quests für heute:
+ * [0] = reguläre Quest (template-basiert, schnell)
+ * [1] = adaptive Quest (KI-personalisiert, höhere Belohnung)
  */
 export async function generateDailyQuestSet({ user, profile, category }) {
   const today = moment().format("YYYY-MM-DD");
   const totalXp = profile?.total_xp || 0;
   const difficulty = getDifficultyForXp(totalXp);
   const tier = DIFFICULTY_TIERS.find(t => t.key === difficulty);
-  const catContext = CATEGORY_CONTEXT[category] || category;
-  const userName = profile?.display_name || user?.full_name || "Nutzer";
   const dur = DIFFICULTY_DURATIONS[difficulty];
+  const userName = profile?.display_name || user?.full_name || "Nutzer";
 
-  const prompt = `Du bist ein Coaching-Assistent für die Melius Self-Improvement App.
-Erstelle GENAU 1 Quest für ${userName} in der Kategorie "${category}" (${catContext}).
+  // 1) Reguläre Quest aus Template-Pool
+  const templates = getTemplatesForDifficulty(category, difficulty, 2);
+  const templateQuest = templates[0] || { title: "Fokus-Session", description: "Widme dich 10 Minuten konzentriert dieser Kategorie.", duration: 10 };
+  const regular = {
+    title: templateQuest.title.replace("{X}", String(templateQuest.duration || dur.min)),
+    description: templateQuest.description.replace("{X}", String(templateQuest.duration || dur.min)),
+    difficulty,
+    duration_minutes: templateQuest.duration || dur.min,
+    coin_reward: Math.round(dur.coins[0] + Math.random() * (dur.coins[1] - dur.coins[0])),
+    xp_reward: Math.round(dur.xp[0] + Math.random() * (dur.xp[1] - dur.xp[0])),
+    user_email: user.email,
+    date: today,
+    category,
+    status: "pending",
+    source: "system",
+    is_adaptive: false,
+  };
 
-Schwierigkeit: ${difficulty} – ${tier?.description}
-Zeitrahmen: ${dur.min}–${dur.max} Minuten
-Nutzer-XP: ${totalXp} (${difficulty}-Level)
+  // 2) Adaptive Quest via KI (höhere Belohnung, personalisiert)
+  const adaptive = await generateAdaptiveQuest({ user, profile, category, difficulty, dur, tier, userName, today, templates });
+
+  return [regular, adaptive];
+}
+
+/**
+ * Generiert eine adaptive Quest via KI (für Reroll nutzbar).
+ */
+export async function generateAdaptiveQuest({ user, profile, category, difficulty, dur, tier, userName, today, templates }) {
+  const catContext = CATEGORY_CONTEXT[category] || category;
+  const templateHints = (templates || getTemplatesForDifficulty(category, difficulty, 3))
+    .map(t => `- "${t.title}": ${t.description}`)
+    .join("\n");
+  const _dur = dur || DIFFICULTY_DURATIONS[difficulty] || DIFFICULTY_DURATIONS.everyday;
+  const _tier = tier || DIFFICULTY_TIERS.find(t => t.key === difficulty) || DIFFICULTY_TIERS[1];
+
+  const prompt = `Du bist ein persönlicher Coach in der Melius Self-Improvement App.
+Erstelle eine personalisierte Quest für ${userName || "den Nutzer"} in der Kategorie "${category}" (${catContext}).
+
+Schwierigkeit: ${difficulty} – ${_tier?.description}
+Zeitrahmen: ${_dur.min}–${_dur.max} Minuten
 Nutzerziele: ${profile?.personal_text || "nicht angegeben"}
-Datum: ${today}
+Interessen: ${JSON.stringify(profile?.interests || {})}
 
-REGELN:
-- Konkret und sofort umsetzbar
-- Klare Messgröße (Minuten, Anzahl, Seiten, etc.)
-- Motivierender, actionorientierter Titel (max. 7 Wörter, kein "Quest" im Titel)
-- Beschreibung: 1–2 Sätze, konkrete Anleitung
-- coin_reward zwischen ${dur.coins[0]} und ${dur.coins[1]}
-- xp_reward zwischen ${dur.xp[0]} und ${dur.xp[1]}
-- duration_minutes zwischen ${dur.min} und ${dur.max}
+Nutze diese Templates als Inspiration, aber passe sie auf ${userName} an:
+${templateHints}
 
-Antworte NUR mit dem JSON-Objekt.`;
+WICHTIG:
+- Konkret, sofort umsetzbar, klare Messgröße
+- Motivierender Titel (max. 7 Wörter, kein "Quest" im Titel)
+- Beschreibung: 1–2 Sätze mit konkreter Anleitung
+- Mach es PERSÖNLICH – verwende Kontext aus den Nutzerzielen
+- coin_reward: ${Math.round(_dur.coins[1] * 1.3)} (höher als normal = adaptive Belohnung)
+- xp_reward: ${Math.round(_dur.xp[1] * 1.3)}
+- duration_minutes: ${_dur.min}–${_dur.max}
+
+Antworte NUR mit JSON.`;
 
   const schema = {
     type: "object",
@@ -120,28 +157,29 @@ Antworte NUR mit dem JSON-Objekt.`;
   try {
     result = await invokeLLM({ prompt, responseJsonSchema: schema });
   } catch {
-    result = makeFallbackQuest(difficulty, category);
+    result = null;
   }
 
-  if (!result?.title) result = makeFallbackQuest(difficulty, category);
+  if (!result?.title) {
+    const tmpl = (templates || getTemplatesForDifficulty(category, difficulty, 2))[1] || getTemplatesForDifficulty(category, difficulty, 1)[0];
+    result = {
+      title: (tmpl?.title || "Fokus-Session").replace("{X}", String(_dur.max)),
+      description: (tmpl?.description || "Setze dich 100% ein.").replace("{X}", String(_dur.max)),
+      duration_minutes: tmpl?.duration || _dur.max,
+      coin_reward: Math.round(_dur.coins[1] * 1.3),
+      xp_reward: Math.round(_dur.xp[1] * 1.3),
+    };
+  }
 
-  return [{
+  const today_ = today || moment().format("YYYY-MM-DD");
+  return {
     ...result,
     difficulty,
     user_email: user.email,
-    date: today,
+    date: today_,
     category,
     status: "pending",
     source: "ai",
-  }];
-}
-
-function makeFallbackQuest(difficulty, category) {
-  const fallbacks = {
-    effortless: { title: "2-Minuten Atemübung", description: "Atme 2 Minuten tief ein und aus. 4 Sek ein, 4 Sek aus.", duration_minutes: 2, coin_reward: 8, xp_reward: 5 },
-    everyday:   { title: "10-Minuten Fokus-Session", description: "Arbeite 10 Minuten ohne Ablenkung an dieser Kategorie.", duration_minutes: 10, coin_reward: 20, xp_reward: 15 },
-    hard:       { title: "30-Minuten Deep Work", description: "Volle Konzentration für 30 Minuten. Handy weg, Timer an.", duration_minutes: 30, coin_reward: 45, xp_reward: 30 },
-    unbreakable:{ title: "60-Minuten Meister-Session", description: "60 Minuten volle Hingabe. Kein Social Media, maximale Leistung.", duration_minutes: 60, coin_reward: 80, xp_reward: 55 },
+    is_adaptive: true,
   };
-  return fallbacks[difficulty] || fallbacks.everyday;
 }

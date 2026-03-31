@@ -1,31 +1,63 @@
 /**
- * Quest Timer Modal – pausiert automatisch wenn Tab/App verlassen wird
+ * Quest Timer Modal
+ * - Flüssige Progress Bar (0–100%)
+ * - Motivations-Messages bei 25/50/75%
+ * - Pausiert bei Tab-Wechsel
+ * - Abschluss übergibt an QuestCompletionScreen
  */
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Play, Pause, CheckCircle } from "lucide-react";
+import { X, Play, Pause } from "lucide-react";
 import { DIFFICULTY_TIERS } from "@/lib/questGenerator";
-import confetti from "canvas-confetti";
 
 const TIER_BG = {
-  effortless: "from-emerald-950 to-emerald-900/60 border-emerald-700/40",
-  everyday:   "from-sky-950 to-sky-900/60 border-sky-700/40",
-  hard:       "from-orange-950 to-orange-900/60 border-orange-700/40",
-  unbreakable:"from-red-950 to-red-900/60 border-red-700/40",
+  effortless:  "from-emerald-950 to-emerald-900/60 border-emerald-700/40",
+  everyday:    "from-sky-950 to-sky-900/60 border-sky-700/40",
+  hard:        "from-orange-950 to-orange-900/60 border-orange-700/40",
+  unbreakable: "from-red-950 to-red-900/60 border-red-700/40",
 };
 const TIER_RING = {
-  effortless: "#10b981",
-  everyday:   "#38bdf8",
-  hard:       "#f97316",
-  unbreakable:"#ef4444",
+  effortless:  "#10b981",
+  everyday:    "#38bdf8",
+  hard:        "#f97316",
+  unbreakable: "#ef4444",
 };
+const TIER_BAR = {
+  effortless:  "bg-emerald-500",
+  everyday:    "bg-sky-500",
+  hard:        "bg-orange-500",
+  unbreakable: "bg-red-500",
+};
+
+const MOTIVATION_MESSAGES = [
+  "Bleib dran. 🔥",
+  "Du schaffst das.",
+  "Fokus halten.",
+  "Noch ein bisschen.",
+  "Gib nicht auf.",
+  "Du bist fast da.",
+  "Stark bleiben.",
+  "Das zählt.",
+];
+
+// Zeige Message bei diesen Fortschritts-Punkten
+const MESSAGE_TRIGGERS = [0.25, 0.5, 0.75];
 
 export default function QuestTimerModal({ quest, onComplete, onClose }) {
   const totalSeconds = (quest.duration_minutes || 5) * 60;
   const [remaining, setRemaining] = useState(totalSeconds);
   const [running, setRunning] = useState(true);
   const [done, setDone] = useState(false);
+  const [motivationMsg, setMotivationMsg] = useState(null);
   const intervalRef = useRef(null);
+  const triggeredRef = useRef(new Set());
+  const msgTimeoutRef = useRef(null);
+
+  const showMotivation = useCallback((msg) => {
+    setMotivationMsg(msg);
+    clearTimeout(msgTimeoutRef.current);
+    msgTimeoutRef.current = setTimeout(() => setMotivationMsg(null), 3000);
+  }, []);
 
   const tick = useCallback(() => {
     setRemaining(r => {
@@ -33,30 +65,41 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
         clearInterval(intervalRef.current);
         setRunning(false);
         setDone(true);
-        confetti({ particleCount: 120, spread: 80, origin: { y: 0.5 } });
         return 0;
       }
-      return r - 1;
+      const newRemaining = r - 1;
+      const progress = 1 - newRemaining / totalSeconds;
+
+      // Check motivation triggers
+      for (const trigger of MESSAGE_TRIGGERS) {
+        if (progress >= trigger && !triggeredRef.current.has(trigger)) {
+          triggeredRef.current.add(trigger);
+          const msg = MOTIVATION_MESSAGES[Math.floor(Math.random() * MOTIVATION_MESSAGES.length)];
+          setTimeout(() => showMotivation(msg), 0);
+        }
+      }
+
+      return newRemaining;
     });
-  }, []);
+  }, [totalSeconds, showMotivation]);
 
   useEffect(() => {
-    if (running) {
+    if (running && !done) {
       intervalRef.current = setInterval(tick, 1000);
     } else {
       clearInterval(intervalRef.current);
     }
     return () => clearInterval(intervalRef.current);
-  }, [running, tick]);
+  }, [running, done, tick]);
 
-  // Pause wenn Tab verlassen
+  // Pause bei Tab-Wechsel
   useEffect(() => {
-    const handleVisibility = () => {
-      if (document.hidden) setRunning(false);
-    };
+    const handleVisibility = () => { if (document.hidden) setRunning(false); };
     document.addEventListener("visibilitychange", handleVisibility);
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, []);
+
+  useEffect(() => () => clearTimeout(msgTimeoutRef.current), []);
 
   const mins = Math.floor(remaining / 60).toString().padStart(2, "0");
   const secs = (remaining % 60).toString().padStart(2, "0");
@@ -64,6 +107,15 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
   const circumference = 2 * Math.PI * 52;
   const tier = DIFFICULTY_TIERS.find(t => t.key === quest.difficulty) || DIFFICULTY_TIERS[1];
   const ringColor = TIER_RING[quest.difficulty] || TIER_RING.everyday;
+  const barColor = TIER_BAR[quest.difficulty] || TIER_BAR.everyday;
+
+  // Wenn done → direkt onComplete aufrufen
+  useEffect(() => {
+    if (done) {
+      const t = setTimeout(onComplete, 600);
+      return () => clearTimeout(t);
+    }
+  }, [done, onComplete]);
 
   return (
     <motion.div
@@ -73,15 +125,15 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
       <motion.div
         initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
         transition={{ type: "spring", damping: 28, stiffness: 300 }}
-        className={`w-full max-w-sm mx-auto bg-gradient-to-b ${TIER_BG[quest.difficulty] || TIER_BG.everyday} border rounded-t-3xl sm:rounded-3xl p-6 space-y-6`}
+        className={`w-full max-w-sm mx-auto bg-gradient-to-b ${TIER_BG[quest.difficulty] || TIER_BG.everyday} border rounded-t-3xl sm:rounded-3xl p-6 space-y-5`}
       >
         {/* Header */}
         <div className="flex items-start justify-between">
-          <div>
+          <div className="flex-1 pr-3">
             <span className="text-xs font-black uppercase tracking-widest opacity-60">{tier.emoji} {tier.label}</span>
             <h2 className="text-lg font-black text-white mt-1 leading-snug">{quest.title}</h2>
           </div>
-          <button onClick={onClose} className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
+          <button onClick={onClose} className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
             <X className="w-4 h-4 text-white" />
           </button>
         </div>
@@ -101,7 +153,11 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               {done ? (
-                <CheckCircle className="w-12 h-12 text-emerald-400" />
+                <motion.div
+                  initial={{ scale: 0 }} animate={{ scale: 1 }}
+                  transition={{ type: "spring", damping: 10 }}
+                  className="text-4xl"
+                >✅</motion.div>
               ) : (
                 <>
                   <span className="text-3xl font-black text-white tabular-nums">{mins}:{secs}</span>
@@ -111,6 +167,22 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
             </div>
           </div>
 
+          {/* Motivations-Message */}
+          <AnimatePresence mode="wait">
+            {motivationMsg && (
+              <motion.div
+                key={motivationMsg}
+                initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10 }}
+                transition={{ duration: 0.3 }}
+                className="text-sm font-black text-white/90 text-center bg-white/10 px-4 py-2 rounded-xl"
+              >
+                {motivationMsg}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {!done && (
             <button
               onClick={() => setRunning(r => !r)}
@@ -119,16 +191,34 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
               {running ? <><Pause className="w-4 h-4" /> Pause</> : <><Play className="w-4 h-4" /> Fortfahren</>}
             </button>
           )}
+        </div>
 
-          {done && (
-            <motion.button
-              initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              onClick={onComplete}
-              className="flex items-center gap-2 px-8 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-base transition-all shadow-lg shadow-emerald-900/40"
-            >
-              <CheckCircle className="w-5 h-5" /> Quest abschließen!
-            </motion.button>
-          )}
+        {/* Progress Bar */}
+        <div className="space-y-2">
+          <div className="flex justify-between text-xs text-white/40 font-bold">
+            <span>Fortschritt</span>
+            <span>{Math.round(progress * 100)}%</span>
+          </div>
+          <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+            <motion.div
+              className={`h-full rounded-full ${barColor}`}
+              initial={{ width: 0 }}
+              animate={{ width: `${progress * 100}%` }}
+              transition={{ duration: 1, ease: "linear" }}
+            />
+          </div>
+          {/* Milestone markers */}
+          <div className="relative h-1">
+            {[0.25, 0.5, 0.75].map(p => (
+              <div
+                key={p}
+                className={`absolute top-0 w-1 h-1 rounded-full -translate-x-1/2 transition-colors ${
+                  progress >= p ? "bg-white" : "bg-white/20"
+                }`}
+                style={{ left: `${p * 100}%` }}
+              />
+            ))}
+          </div>
         </div>
 
         {/* Rewards */}
