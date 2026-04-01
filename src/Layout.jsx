@@ -141,7 +141,7 @@ export default function Layout({ children, currentPageName }) {
       {!hideNav && (
         <nav
           aria-label="Hauptnavigation"
-          className="fixed bottom-4 left-4 right-4 z-50 max-w-lg mx-auto"
+          className="fixed bottom-8 left-4 right-4 z-50 max-w-lg mx-auto"
           style={{ paddingBottom: "0px" }}
         >
           <div className="bg-card/98 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/40 w-full">
