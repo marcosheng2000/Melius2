@@ -8,15 +8,15 @@ import { useTheme } from "@/lib/ThemeContext";
 import { Home, User, Shield, Sun, Moon, Calendar, Users, Swords, Coins, Flame } from "lucide-react";
 
 const navItems = [
-  { name: "Home",      icon: Home,     page: "Home",      color: "text-violet-400",  activeColor: "text-violet-300",  isCenter: true },
-  { name: "Quests",    icon: Swords,   page: "Quests",    color: "text-orange-400",  activeColor: "text-orange-300" },
-  { name: "Community", icon: Users,    page: "Community", color: "text-sky-400",     activeColor: "text-sky-300" },
-  { name: "Kalender",  icon: Calendar, page: "Planner",   color: "text-emerald-400", activeColor: "text-emerald-300" },
-  { name: "Profil",    icon: User,     page: "Profile",   color: "text-pink-400",    activeColor: "text-pink-300" },
+  { name: "Kalender",   icon: Calendar,  page: "Planner",   color: "text-emerald-400", activeColor: "text-emerald-300" },
+  { name: "Charaktere", icon: Users,     page: "Characters",color: "text-sky-400",     activeColor: "text-sky-300" },
+  { name: "Home",       icon: Home,      page: "Home",      color: "text-violet-400",  activeColor: "text-violet-300",  isCenter: true },
+  { name: "Quests",     icon: Swords,    page: "Quests",    color: "text-orange-400",  activeColor: "text-orange-300" },
+  { name: "Profil",     icon: User,      page: "Profile",   color: "text-pink-400",    activeColor: "text-pink-300" },
 ];
 
 const PAGE_TO_TAB = {
-  Home: "Home", Stats: "Home", SkillTree: "Home",
+  Home: "Home", Stats: "Home", SkillTree: "Home", Community: "Home",
   Planner: "Planner",
   Characters: "Characters",
   Quests: "Quests", Coach: "Quests", Challenges: "Quests",
@@ -122,7 +122,7 @@ export default function Layout({ children, currentPageName }) {
       )}
 
       {/* Content */}
-      <main className={`flex-1 overflow-y-auto ${!hideNav ? "pb-24" : ""}`}>
+      <main className={`flex-1 overflow-y-auto ${!hideNav ? "pb-28" : ""}`}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
@@ -141,11 +141,11 @@ export default function Layout({ children, currentPageName }) {
       {!hideNav && (
         <nav
           aria-label="Hauptnavigation"
-          className="fixed bottom-0 left-0 right-0 z-50"
-          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+          className="fixed bottom-4 left-4 right-4 z-50 max-w-lg mx-auto"
+          style={{ paddingBottom: "0px" }}
         >
-          <div className="bg-card/96 backdrop-blur-2xl border-t border-white/8 w-full">
-            <div className="max-w-lg mx-auto flex items-end justify-around h-[68px] px-2">
+          <div className="bg-card/98 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/40 w-full">
+            <div className="flex items-end justify-around h-[64px] px-2">
               {navItems.map((item) => {
                 const targetPath = `/${item.page}`;
                 const isActive = currentPageName === item.page || PAGE_TO_TAB[currentPageName] === item.page;
