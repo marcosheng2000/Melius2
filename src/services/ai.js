@@ -3,78 +3,95 @@
  * ══════════════════════════════════════════════════════════════════════
  * Abstraktionsschicht über KI / LLM-Aufrufe.
  *
- * AKTUELL:  Base44 InvokeLLM (Standardmodell)
+ * AKTUELL: OpenAI GPT-4o-mini via Backend-Funktion (functions/aiInvoke.js)
+ * → Kein Base44-interner LLM-Aufruf
+ * → Vollständig unabhängig von Base44-KI
  *
- * MIGRATION → Gemini AI:
- *   1. Setze AI_PROVIDER = "gemini" in services/config.js
- *   2. Setze VITE_AI_ENDPOINT auf deinen Backend-Proxy
- *      (Das Frontend schickt den Prompt an deinen Server,
- *       dein Server ruft Gemini auf und gibt die Antwort zurück)
- *   3. Keine weiteren Änderungen nötig
+ * MIGRATION → anderer Provider:
+ *   Nur functions/aiInvoke.js ändern – dieser Service bleibt unverändert.
  *
- * Dein Backend-Endpunkt erwartet:
- *   POST /ai/invoke
- *   Body: { prompt: string, response_json_schema?: object, web_search?: boolean }
- *   Response: { result: string | object }
- *
- * MIGRATION → OpenAI / Anthropic / eigene API:
- *   Setze AI_PROVIDER = "openai" | "custom"
- *   Setze VITE_AI_ENDPOINT auf deinen Proxy-Endpunkt
+ * FALLBACK:
+ *   Falls OpenAI nicht verfügbar → result: null
+ *   → questGenerator.js nutzt automatisch Template-Fallback
  * ══════════════════════════════════════════════════════════════════════
  */
 
 import { base44 } from "@/api/base44Client";
-import { AI_PROVIDER, AI_ENDPOINT, GEMINI_MODEL } from "./config";
 
 /**
- * Universeller LLM-Aufruf.
+ * Universeller LLM-Aufruf via eigene Backend-Funktion.
  * @param {object} params
  * @param {string}  params.prompt
  * @param {object}  [params.responseJsonSchema] - JSON Schema für strukturierte Ausgabe
- * @param {boolean} [params.webSearch]          - Internetzugang aktivieren
- * @returns {Promise<string|object>}
+ * @returns {Promise<string|object|null>}
  */
-export async function invokeLLM({ prompt, responseJsonSchema = null, webSearch = false }) {
-  switch (AI_PROVIDER) {
-
-    // ── Gemini / Custom Backend-Proxy ──────────────────────────────────
-    case "gemini":
-    case "openai":
-    case "custom": {
-      if (!AI_ENDPOINT) {
-        console.error("[AI] AI_ENDPOINT nicht gesetzt. Fallback auf Base44.");
-        return _base44LLM({ prompt, responseJsonSchema, webSearch });
-      }
-      const res = await fetch(AI_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt,
-          response_json_schema: responseJsonSchema,
-          web_search: webSearch,
-          model: AI_PROVIDER === "gemini" ? GEMINI_MODEL : undefined,
-        }),
-      });
-      if (!res.ok) throw new Error(`[AI] Fehler vom AI-Endpunkt: ${res.status}`);
-      const data = await res.json();
-      // Erwartet: { result: string | object }
-      return data.result;
-    }
-
-    // ── Base44 (Standard) ──────────────────────────────────────────────
-    case "base44":
-    default:
-      return _base44LLM({ prompt, responseJsonSchema, webSearch });
+export async function invokeLLM({ prompt, responseJsonSchema = null }) {
+  try {
+    const response = await base44.functions.invoke("aiInvoke", {
+      prompt,
+      response_json_schema: responseJsonSchema || undefined,
+    });
+    return response.data?.result ?? null;
+  } catch (err) {
+    console.warn("[AI] Aufruf fehlgeschlagen, Fallback aktiv:", err?.message);
+    return null;
   }
 }
 
-function _base44LLM({ prompt, responseJsonSchema, webSearch }) {
-  return base44.integrations.Core.InvokeLLM({
+/**
+ * Generiert eine Quest aus einem Template + Nutzerprofil.
+ * @param {object} template  - Quest-Template mit title, description
+ * @param {object} userData  - Nutzerprofil (goals, interests, personal_text, etc.)
+ * @returns {Promise<{title, description, duration_minutes, coin_reward, xp_reward}|null>}
+ */
+export async function generateQuestFromTemplate(template, userData) {
+  const prompt = `Du bist ein persönlicher Coach in der Melius App.
+Personalisiere diese Quest für den Nutzer:
+
+Template: "${template.title}" – ${template.description}
+Nutzerziele: ${userData?.personal_text || "nicht angegeben"}
+Interessen: ${JSON.stringify(userData?.interests || {})}
+Schwierigkeit: ${userData?.difficulty || "mittel"}
+
+Passe Titel und Beschreibung konkret an den Nutzer an. Antworte NUR mit JSON.`;
+
+  return invokeLLM({
     prompt,
-    response_json_schema: responseJsonSchema,
-    add_context_from_internet: webSearch,
+    responseJsonSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        description: { type: "string" },
+        duration_minutes: { type: "number" },
+        coin_reward: { type: "number" },
+        xp_reward: { type: "number" },
+      },
+      required: ["title", "description", "duration_minutes"],
+    },
   });
 }
 
-// uploadFile → services/storage.js
-// sendEmail  → services/email.js
+/**
+ * Passt die Schwierigkeit einer Quest an Nutzerfeedback an.
+ * @param {"easier"|"harder"} direction
+ * @param {object} userData
+ * @returns {Promise<string|null>} - neuer Schwierigkeitsgrad
+ */
+export async function adjustDifficulty(direction, userData) {
+  const prompt = `Nutzer möchte Quests ${direction === "easier" ? "leichter" : "schwerer"}.
+Aktuelles Level: ${userData?.total_xp || 0} XP
+Abschlussrate: ${userData?.completion_rate || "unbekannt"}
+
+Empfehle einen Schwierigkeitsgrad: effortless | everyday | hard | unbreakable
+Antworte NUR mit dem Schlüsselwort.`;
+
+  return invokeLLM({ prompt });
+}
+
+/**
+ * Personalisiert eine Quest für einen Nutzer.
+ * Alias für generateQuestFromTemplate.
+ */
+export async function personalizeQuest(template, userProfile) {
+  return generateQuestFromTemplate(template, userProfile);
+}

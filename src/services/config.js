@@ -48,15 +48,9 @@ export const API_AUTH_HEADER = "Authorization";
 export const AUTH_PROVIDER = "base44";
 
 // ── AI / LLM ───────────────────────────────────────────────────────────────
-// "base44"   → Aktuell aktiv (Base44 InvokeLLM)
-// "gemini"   → Google Gemini (direkt oder via eigenem Backend-Endpunkt)
-// "openai"   → OpenAI GPT
-// "custom"   → Eigener Endpunkt
-export const AI_PROVIDER = "base44";
+// "openai"  → Aktiv (OpenAI via functions/aiInvoke.js – KEIN Base44-LLM)
+// "custom"  → Eigener Endpunkt (functions/aiInvoke.js anpassen)
+export const AI_PROVIDER = "openai";
 
-// Gemini-Modell (wird genutzt wenn AI_PROVIDER = "gemini")
-export const GEMINI_MODEL = "gemini-2.0-flash";
-
-// Endpunkt für eigenen AI-Proxy (wenn AI_PROVIDER = "gemini" oder "custom")
-// z.B. "https://api.melius-app.de/v1/ai/invoke"
-export const AI_ENDPOINT = import.meta.env.VITE_AI_ENDPOINT || "";
+// MIGRATION: Nur functions/aiInvoke.js ändern, dieser Wert dient nur zur Dokumentation.
+export const AI_ENDPOINT = "";
