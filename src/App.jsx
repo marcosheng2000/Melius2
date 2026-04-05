@@ -4,19 +4,31 @@ import { ThemeProvider } from '@/lib/ThemeContext'
 import { queryClientInstance } from '@/lib/query-client'
 import { pagesConfig } from './pages.config'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
-import PageNotFound from './lib/PageNotFound';
-import Home from './pages/Home';
-import Coach from './pages/Coach';
-import Quests from './pages/Quests';
-import Settings from './pages/Settings';
-import Terms from './pages/Terms';
-import Community from './pages/Community';
-import Characters from './pages/Characters';
-import Stats from './pages/Stats';
-import SkillTree from './pages/SkillTree';
+import { lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import { TabStateProvider } from '@/lib/TabStateContext';
+
+// ── Code-split all pages ────────────────────────────────────────────────
+const Home       = lazy(() => import('./pages/Home'));
+const Coach      = lazy(() => import('./pages/Coach'));
+const Quests     = lazy(() => import('./pages/Quests'));
+const Settings   = lazy(() => import('./pages/Settings'));
+const Terms      = lazy(() => import('./pages/Terms'));
+const Community  = lazy(() => import('./pages/Community'));
+const Characters = lazy(() => import('./pages/Characters'));
+const Stats      = lazy(() => import('./pages/Stats'));
+const SkillTree  = lazy(() => import('./pages/SkillTree'));
+const PageNotFound = lazy(() => import('./lib/PageNotFound'));
+
+// ── Shared loading fallback ──────────────────────────────────────────────
+function PageLoader() {
+  return (
+    <div className="fixed inset-0 flex items-center justify-center bg-background">
+      <div className="w-8 h-8 border-4 border-violet-500/30 border-t-violet-500 rounded-full animate-spin" />
+    </div>
+  );
+}
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -29,62 +41,54 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
-  // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
-      </div>
-    );
+    return <PageLoader />;
   }
 
-  // Handle authentication errors
   if (authError) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
       navigateToLogin();
       return null;
     }
   }
 
-  // Render the main app
   return (
-    <Routes>
-      <Route path="/" element={
-        <LayoutWrapper currentPageName={mainPageKey}>
-          <MainPage />
-        </LayoutWrapper>
-      } />
-      {Object.entries(Pages).map(([path, Page]) => (
-        <Route
-          key={path}
-          path={`/${path}`}
-          element={
-            <LayoutWrapper currentPageName={path}>
-              <Page />
-            </LayoutWrapper>
-          }
-        />
-      ))}
-      <Route path="/Home" element={<LayoutWrapper currentPageName="Home"><Home /></LayoutWrapper>} />
-      <Route path="/Coach" element={<LayoutWrapper currentPageName="Coach"><Coach /></LayoutWrapper>} />
-      <Route path="/Settings" element={<LayoutWrapper currentPageName="Settings"><Settings /></LayoutWrapper>} />
-      <Route path="/Terms" element={<LayoutWrapper currentPageName="Terms"><Terms /></LayoutWrapper>} />
-      <Route path="/Community" element={<LayoutWrapper currentPageName="Community"><Community /></LayoutWrapper>} />
-      <Route path="/Characters" element={<LayoutWrapper currentPageName="Characters"><Characters /></LayoutWrapper>} />
-      <Route path="/Stats" element={<LayoutWrapper currentPageName="Stats"><Stats /></LayoutWrapper>} />
-      <Route path="/SkillTree" element={<LayoutWrapper currentPageName="SkillTree"><SkillTree /></LayoutWrapper>} />
-      <Route path="/Quests" element={<LayoutWrapper currentPageName="Quests"><Quests /></LayoutWrapper>} />
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/" element={
+          <LayoutWrapper currentPageName={mainPageKey}>
+            <MainPage />
+          </LayoutWrapper>
+        } />
+        {Object.entries(Pages).map(([path, Page]) => (
+          <Route
+            key={path}
+            path={`/${path}`}
+            element={
+              <LayoutWrapper currentPageName={path}>
+                <Page />
+              </LayoutWrapper>
+            }
+          />
+        ))}
+        <Route path="/Home"       element={<LayoutWrapper currentPageName="Home"><Home /></LayoutWrapper>} />
+        <Route path="/Coach"      element={<LayoutWrapper currentPageName="Coach"><Coach /></LayoutWrapper>} />
+        <Route path="/Settings"   element={<LayoutWrapper currentPageName="Settings"><Settings /></LayoutWrapper>} />
+        <Route path="/Terms"      element={<LayoutWrapper currentPageName="Terms"><Terms /></LayoutWrapper>} />
+        <Route path="/Community"  element={<LayoutWrapper currentPageName="Community"><Community /></LayoutWrapper>} />
+        <Route path="/Characters" element={<LayoutWrapper currentPageName="Characters"><Characters /></LayoutWrapper>} />
+        <Route path="/Stats"      element={<LayoutWrapper currentPageName="Stats"><Stats /></LayoutWrapper>} />
+        <Route path="/SkillTree"  element={<LayoutWrapper currentPageName="SkillTree"><SkillTree /></LayoutWrapper>} />
+        <Route path="/Quests"     element={<LayoutWrapper currentPageName="Quests"><Quests /></LayoutWrapper>} />
+        <Route path="*"           element={<PageNotFound />} />
+      </Routes>
+    </Suspense>
   );
 };
 
-
 function App() {
-
   return (
     <ThemeProvider>
       <AuthProvider>
@@ -98,7 +102,7 @@ function App() {
         </TabStateProvider>
       </AuthProvider>
     </ThemeProvider>
-  )
+  );
 }
 
-export default App
+export default App;

@@ -4,8 +4,9 @@ import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 import {
   Sparkles, Loader2, CheckCircle, Plus, Zap,
-  Flame, Clock, Star, ChevronRight, RefreshCw, Play, X
+  Flame, Clock, Star, ChevronRight, RefreshCw, Play, X, ArrowLeft
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import auth from "@/services/auth";
 import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
 import { generateCoachQuest, saveCoachQuest } from "@/lib/coachQuestGenerator";
@@ -29,6 +30,7 @@ const DIFF_COLOR = {
 };
 
 export default function Coach() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -214,10 +216,19 @@ export default function Coach() {
       <div className="max-w-lg mx-auto px-4 pt-5 pb-36 space-y-5 overflow-y-auto min-h-screen">
 
         {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-          <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">✨ KI-Coach</p>
-          <h1 className="text-2xl font-black text-foreground mt-1">Deine Quests</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{moment().format("dddd, D. MMMM")}</p>
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-start gap-3">
+          <button
+            onClick={() => navigate(-1)}
+            aria-label="Zurück"
+            className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 transition-colors shrink-0 mt-0.5"
+          >
+            <ArrowLeft className="w-5 h-5 text-foreground" strokeWidth={2.5} />
+          </button>
+          <div>
+            <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">✨ KI-Coach</p>
+            <h1 className="text-2xl font-black text-foreground mt-1">Deine Quests</h1>
+            <p className="text-sm text-muted-foreground mt-0.5">{moment().format("dddd, D. MMMM")}</p>
+          </div>
         </motion.div>
 
         {/* Fortschritt */}
@@ -233,7 +244,7 @@ export default function Coach() {
                   strokeLinecap="round" className="text-violet-500 transition-all duration-700"
                 />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-foreground">
+              <span className="absolute inset-0 flex items-center justify-center text-[12px] font-black text-foreground">
                 {total > 0 ? Math.round((completed / total) * 100) : 0}%
               </span>
             </div>
@@ -344,7 +355,7 @@ export default function Coach() {
                         {quest.title}
                       </p>
                       {isActive && (
-                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-500/30 border border-violet-500/50 text-[10px] font-black text-violet-300 animate-pulse">
+                        <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-500/30 border border-violet-500/50 text-[12px] font-black text-violet-300 animate-pulse">
                           <span className="w-1.5 h-1.5 rounded-full bg-violet-400 inline-block" />
                           LÄUFT
                         </span>
@@ -362,20 +373,20 @@ export default function Coach() {
                 {/* Coach Note */}
                 {quest.coach_note && (
                   <div className="bg-violet-950/30 border border-violet-700/30 rounded-xl px-3 py-2">
-                    <p className="text-[11px] text-violet-300 italic">💬 {quest.coach_note}</p>
+                    <p className="text-[12px] text-violet-300 italic">💬 {quest.coach_note}</p>
                   </div>
                 )}
 
                 {/* Meta */}
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${DIFF_COLOR[quest.difficulty] || DIFF_COLOR.mittel}`}>
+                  <span className={`text-[12px] font-bold px-2 py-0.5 rounded-full border ${DIFF_COLOR[quest.difficulty] || DIFF_COLOR.mittel}`}>
                     {DIFF_LABEL[quest.difficulty] || quest.difficulty}
                   </span>
-                  <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="flex items-center gap-1 text-[12px] text-muted-foreground">
                     <Clock className="w-3 h-3" /> {quest.estimated_minutes} Min
                   </span>
-                  <span className="text-[10px] text-amber-300 font-semibold ml-auto">🪙 {quest.coin_reward}</span>
-                  <span className="flex items-center gap-0.5 text-[10px] text-violet-300 font-semibold">
+                  <span className="text-[12px] text-amber-300 font-semibold ml-auto">🪙 {quest.coin_reward}</span>
+                  <span className="flex items-center gap-0.5 text-[12px] text-violet-300 font-semibold">
                     <Zap className="w-2.5 h-2.5" /> {quest.xp_reward} XP
                   </span>
                 </div>
@@ -425,7 +436,7 @@ export default function Coach() {
             <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
             <div className="text-left">
               <p className="text-xs font-black leading-none">{activeChallenge.title}</p>
-              <p className="text-[10px] text-violet-200 mt-0.5">Quest läuft – tippen zum Fortfahren</p>
+              <p className="text-[12px] text-violet-200 mt-0.5">Quest läuft – tippen zum Fortfahren</p>
             </div>
             <Play className="w-4 h-4 ml-1" />
           </button>

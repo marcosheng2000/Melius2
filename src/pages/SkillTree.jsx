@@ -79,7 +79,7 @@ function SkillTreeBranch({ catId, cfg, catXp, nodes }) {
         </div>
         <div className="flex-1">
           <h3 className="font-black text-white text-sm">{cfg.label}</h3>
-          <p className="text-[10px] text-white/60">{unlockedCount}/{treeNodes.length} Knoten · {catXp} XP</p>
+          <p className="text-[12px] text-white/60">{unlockedCount}/{treeNodes.length} Knoten · {catXp} XP</p>
         </div>
         <span className="text-2xl">{cfg.emoji}</span>
       </div>
@@ -140,7 +140,7 @@ function SkillTreeBranch({ catId, cfg, catXp, nodes }) {
                   )}
                 </button>
 
-                <span className={`text-[9px] font-bold text-center leading-tight max-w-[56px] ${
+                <span className={`text-[12px] font-bold text-center leading-tight max-w-[56px] ${
                   node.unlocked ? "text-foreground" : "text-white/25"
                 }`}>
                   {node.label}

@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
-import { Flame, Coins, Zap, Target, Trophy } from "lucide-react";
+import { Flame, Coins, Zap, Target, Trophy, ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import auth from "@/services/auth";
 import { UserProfileRepo } from "@/services/db";
@@ -77,6 +78,7 @@ const CustomTooltip = ({ active, payload, label, valueLabel, color }) => {
 };
 
 export default function Stats() {
+  const navigate = useNavigate();
   const [period, setPeriod] = useState("week");
   const [challenges, setChallenges] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -125,9 +127,18 @@ export default function Stats() {
   return (
     <div className="max-w-lg mx-auto px-4 pt-5 pb-6 space-y-6">
       {/* Header */}
-      <div>
-        <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">Dein Fortschritt</p>
-        <h1 className="text-2xl font-black text-foreground mt-1">Statistiken</h1>
+      <div className="flex items-center gap-3">
+        <button
+          onClick={() => navigate(-1)}
+          aria-label="Zurück"
+          className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/5 hover:bg-white/10 transition-colors shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5 text-foreground" strokeWidth={2.5} />
+        </button>
+        <div>
+          <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">Dein Fortschritt</p>
+          <h1 className="text-2xl font-black text-foreground mt-1">Statistiken</h1>
+        </div>
       </div>
 
       {/* Stats Overview */}
@@ -143,7 +154,7 @@ export default function Stats() {
             className={`rounded-2xl border p-4 space-y-2 ${stat.bg}`}>
             <stat.icon className={`w-5 h-5 ${stat.color}`} />
             <p className="text-xl font-black text-foreground tabular-nums">{stat.value}</p>
-            <p className="text-[11px] text-muted-foreground leading-tight">{stat.label}</p>
+            <p className="text-[12px] text-muted-foreground leading-tight">{stat.label}</p>
           </motion.div>
         ))}
       </div>

@@ -1,19 +1,22 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPageUrl } from "@/utils";
 import { UserProfileRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { useTheme } from "@/lib/ThemeContext";
-import { Home, User, Shield, Sun, Moon, Calendar, Users, Swords, Coins, Flame } from "lucide-react";
+import { Home, User, Shield, Sun, Moon, Calendar, Users, Swords, Coins, Flame, ArrowLeft } from "lucide-react";
 
 const navItems = [
-  { name: "Kalender",   icon: Calendar,  page: "Planner",   color: "text-emerald-400", activeColor: "text-emerald-300" },
-  { name: "Charaktere", icon: Users,     page: "Characters",color: "text-sky-400",     activeColor: "text-sky-300" },
-  { name: "Home",       icon: Home,      page: "Home",      color: "text-violet-400",  activeColor: "text-violet-300",  isCenter: true },
-  { name: "Quests",     icon: Swords,    page: "Quests",    color: "text-orange-400",  activeColor: "text-orange-300" },
-  { name: "Profil",     icon: User,      page: "Profile",   color: "text-pink-400",    activeColor: "text-pink-300" },
+  { name: "Kalender",   icon: Calendar,  page: "Planner",    color: "text-emerald-400", activeColor: "text-emerald-300" },
+  { name: "Charaktere", icon: Users,     page: "Characters", color: "text-sky-400",     activeColor: "text-sky-300" },
+  { name: "Home",       icon: Home,      page: "Home",       color: "text-violet-400",  activeColor: "text-violet-300", isCenter: true },
+  { name: "Quests",     icon: Swords,    page: "Quests",     color: "text-orange-400",  activeColor: "text-orange-300" },
+  { name: "Profil",     icon: User,      page: "Profile",    color: "text-pink-400",    activeColor: "text-pink-300" },
 ];
+
+// Root tabs shown in the bottom nav — no back button for these
+const ROOT_TABS = new Set(["Home", "Planner", "Characters", "Quests", "Profile"]);
 
 const PAGE_TO_TAB = {
   Home: "Home", Stats: "Home", SkillTree: "Home", Community: "Home",
@@ -28,8 +31,12 @@ export default function Layout({ children, currentPageName }) {
   const [user, setUser] = useState(null);
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
   const prevPathRef = useRef(null);
   const [slideDir, setSlideDir] = useState("forward");
+
+  // Determine if this is a child page that should show a back button
+  const isChildPage = !ROOT_TABS.has(currentPageName);
 
   useEffect(() => {
     const prevPath = prevPathRef.current;
@@ -73,19 +80,30 @@ export default function Layout({ children, currentPageName }) {
   return (
     <div className="min-h-screen flex flex-col bg-background">
 
-      {/* Top header with logo/coins */}
+      {/* Top header */}
       {!hideNav && (
         <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-xl border-b border-white/5">
-          <div className="max-w-lg mx-auto px-5 h-13 flex items-center justify-between" style={{ height: "52px" }}>
-            {/* Logo */}
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-violet-600 flex items-center justify-center">
-                <span className="text-white text-xs font-black">M</span>
-              </div>
-              <span className="font-bold text-sm text-foreground tracking-tight">Melius</span>
-            </Link>
+          <div className="max-w-lg mx-auto px-4 flex items-center justify-between" style={{ height: "52px" }}>
 
-            {/* Right */}
+            {/* Left: back button for child pages, logo for root pages */}
+            {isChildPage ? (
+              <button
+                onClick={() => navigate(-1)}
+                aria-label="Zurück"
+                className="flex items-center justify-center w-11 h-11 rounded-xl hover:bg-white/10 transition-colors -ml-1"
+              >
+                <ArrowLeft className="w-5 h-5 text-foreground" strokeWidth={2.5} />
+              </button>
+            ) : (
+              <Link to="/" className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-violet-600 flex items-center justify-center">
+                  <span className="text-white text-xs font-black">M</span>
+                </div>
+                <span className="font-bold text-sm text-foreground tracking-tight">Melius</span>
+              </Link>
+            )}
+
+            {/* Right: stats + theme + admin */}
             <div className="flex items-center gap-1.5">
               {profile && (
                 <div className="flex items-center gap-3 mr-1">
@@ -101,19 +119,24 @@ export default function Layout({ children, currentPageName }) {
                   </div>
                 </div>
               )}
+              {/* Theme toggle — 44×44 touch target */}
               <button
                 onClick={toggleTheme}
                 aria-label="Theme wechseln"
-                className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
+                className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
               >
                 {theme === "dark"
-                  ? <Sun className="w-3.5 h-3.5 text-muted-foreground" />
-                  : <Moon className="w-3.5 h-3.5 text-muted-foreground" />
+                  ? <Sun className="w-4 h-4 text-muted-foreground" />
+                  : <Moon className="w-4 h-4 text-muted-foreground" />
                 }
               </button>
               {user?.role === "admin" && (
-                <Link to={createPageUrl("Admin")} className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors">
-                  <Shield className="w-3.5 h-3.5 text-muted-foreground" />
+                <Link
+                  to={createPageUrl("Admin")}
+                  aria-label="Admin"
+                  className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-white/10 transition-colors"
+                >
+                  <Shield className="w-4 h-4 text-muted-foreground" />
                 </Link>
               )}
             </div>
@@ -142,7 +165,6 @@ export default function Layout({ children, currentPageName }) {
         <nav
           aria-label="Hauptnavigation"
           className="fixed bottom-14 left-4 right-4 z-50 max-w-lg mx-auto"
-          style={{ paddingBottom: "0px" }}
         >
           <div className="bg-card/98 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl shadow-black/40 w-full">
             <div className="flex items-end justify-around h-[64px] px-2">
@@ -169,7 +191,8 @@ export default function Layout({ children, currentPageName }) {
                       >
                         <item.icon className="w-7 h-7 text-white" strokeWidth={2.5} />
                       </motion.div>
-                      <span className={`text-[10px] font-bold mt-1.5 transition-colors ${isActive ? "text-violet-300" : "text-slate-500"}`}>
+                      {/* min 12px label */}
+                      <span className={`text-[12px] font-bold mt-1.5 transition-colors ${isActive ? "text-violet-300" : "text-slate-500"}`}>
                         {item.name}
                       </span>
                     </Link>
@@ -190,7 +213,8 @@ export default function Layout({ children, currentPageName }) {
                         strokeWidth={isActive ? 2.5 : 1.75}
                       />
                     </motion.div>
-                    <span className={`text-[10px] font-semibold transition-colors ${isActive ? item.activeColor : "text-slate-500"}`}>
+                    {/* min 12px label */}
+                    <span className={`text-[12px] font-semibold transition-colors ${isActive ? item.activeColor : "text-slate-500"}`}>
                       {item.name}
                     </span>
                   </Link>

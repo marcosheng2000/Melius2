@@ -93,7 +93,7 @@ function ChatPanel({ chatWith, user, myProfile, onBack }) {
         <div>
           <p className="text-sm font-bold text-foreground">{chatWith.display_name || "Nutzer"}</p>
           {chatWith.user_id && (
-            <p className="text-[10px] text-muted-foreground flex items-center gap-0.5"><Hash className="w-2.5 h-2.5" />{chatWith.user_id}</p>
+            <p className="text-[12px] text-muted-foreground flex items-center gap-0.5"><Hash className="w-2.5 h-2.5" />{chatWith.user_id}</p>
           )}
         </div>
       </div>
@@ -220,7 +220,7 @@ function FriendProfilePanel({ friend, myProfile, friendships, user, onBack, onCh
                   </div>
                   <span className={`text-xs font-black w-10 ${!iWin ? "text-amber-300" : "text-muted-foreground"}`}>{theirVal.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-[9px] text-muted-foreground mt-0.5">
+                <div className="flex justify-between text-[12px] text-muted-foreground mt-0.5">
                   <span>Du</span><span>{p.display_name?.split(" ")[0]}</span>
                 </div>
               </div>
@@ -328,7 +328,7 @@ export default function Community() {
         <div className="bg-violet-950/40 border border-violet-700/30 rounded-2xl px-4 py-3 mb-4 flex items-center gap-2 shrink-0">
           <Hash className="w-4 h-4 text-violet-400" />
           <div>
-            <p className="text-[10px] text-violet-400 font-bold uppercase tracking-wider">Deine ID</p>
+            <p className="text-[12px] text-violet-400 font-bold uppercase tracking-wider">Deine ID</p>
             <p className="text-sm font-black text-foreground">{myProfile.user_id}</p>
           </div>
         </div>
@@ -393,7 +393,7 @@ export default function Community() {
                           <Avatar name={rp.display_name || "?"} size="sm" />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-bold text-foreground truncate">{rp.display_name}</p>
-                            {rp.user_id && <p className="text-[10px] text-muted-foreground">#{rp.user_id}</p>}
+                            {rp.user_id && <p className="text-[12px] text-muted-foreground">#{rp.user_id}</p>}
                           </div>
                           <button onClick={() => acceptFriendRequest(f)}
                             className="flex items-center gap-1 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition-colors">
@@ -421,11 +421,11 @@ export default function Community() {
                     <button onClick={() => { setSelectedProfile(p); setView("profile"); }} className="flex-1 min-w-0 text-left">
                       <p className="text-sm font-bold text-foreground truncate">{p.display_name}</p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[10px] text-violet-400 font-semibold">Lv. {p.level || 1}</span>
-                        <span className="flex items-center gap-0.5 text-[10px] text-orange-400 font-semibold">
-                          <Flame className="w-2.5 h-2.5" />{p.current_streak || 0}
+                        <span className="text-[12px] text-violet-400 font-semibold">Lv. {p.level || 1}</span>
+                        <span className="flex items-center gap-0.5 text-[12px] text-orange-400 font-semibold">
+                        <Flame className="w-2.5 h-2.5" />{p.current_streak || 0}
                         </span>
-                        {p.user_id && <span className="text-[10px] text-muted-foreground">#{p.user_id}</span>}
+                        {p.user_id && <span className="text-[12px] text-muted-foreground">#{p.user_id}</span>}
                       </div>
                     </button>
                     <button onClick={() => { setSelectedProfile(p); setView("chat"); }}
@@ -473,8 +473,8 @@ export default function Community() {
                       <button onClick={() => { setSelectedProfile(p); setView("profile"); }} className="flex-1 min-w-0 text-left">
                         <p className="text-sm font-bold text-foreground truncate">{p.display_name}</p>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-muted-foreground">{(p.total_xp || 0).toLocaleString()} XP · Lv. {p.level || 1}</span>
-                          {p.user_id && <span className="text-[10px] text-violet-400 font-semibold">#{p.user_id}</span>}
+                          <span className="text-[12px] text-muted-foreground">{(p.total_xp || 0).toLocaleString()} XP · Lv. {p.level || 1}</span>
+                          {p.user_id && <span className="text-[12px] text-violet-400 font-semibold">#{p.user_id}</span>}
                         </div>
                       </button>
                       {!fs ? (
