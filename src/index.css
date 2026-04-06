@@ -47,42 +47,42 @@
 
   /* === LIGHT MODE === */
   [data-theme="light"] {
-    --background: 0 0% 100%;
-    --foreground: 222 20% 12%;
+    --background: 0 0% 8%;
+    --foreground: 0 0% 95%;
 
-    --card: 0 0% 98%;
-    --card-foreground: 222 20% 12%;
+    --card: 0 0% 13%;
+    --card-foreground: 0 0% 95%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 20% 12%;
+    --popover: 0 0% 13%;
+    --popover-foreground: 0 0% 95%;
 
-    --primary: 262 75% 55%;
+    --primary: 262 80% 68%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 94%;
-    --secondary-foreground: 222 20% 30%;
+    --secondary: 210 25% 22%;
+    --secondary-foreground: 210 20% 80%;
 
-    --muted: 220 14% 92%;
-    --muted-foreground: 220 10% 46%;
+    --muted: 220 15% 20%;
+    --muted-foreground: 220 10% 58%;
 
-    --accent: 262 75% 55%;
+    --accent: 172 60% 42%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 75% 55%;
+    --destructive: 0 70% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 88%;
-    --input: 220 13% 88%;
-    --ring: 262 75% 55%;
+    --border: 220 12% 25%;
+    --input: 220 12% 25%;
+    --ring: 262 80% 68%;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 220 10% 46%;
-    --sidebar-primary: 262 75% 55%;
+    --sidebar-background: 0 0% 8%;
+    --sidebar-foreground: 220 10% 70%;
+    --sidebar-primary: 262 80% 68%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 14% 92%;
-    --sidebar-accent-foreground: 222 20% 12%;
-    --sidebar-border: 220 13% 88%;
-    --sidebar-ring: 262 75% 55%;
+    --sidebar-accent: 220 15% 20%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 220 12% 25%;
+    --sidebar-ring: 262 80% 68%;
   }
 }
 
