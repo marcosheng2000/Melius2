@@ -10,6 +10,7 @@ import "moment/locale/de";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 import { base44 } from "@/api/base44Client";
 import { getCurrentWeekKey, generateWeeklyGoals } from "@/lib/weeklyGoals";
+import { CompanionWidgetConnected } from "@/components/companion/CompanionWidget";
 
 moment.locale("de");
 
@@ -24,6 +25,7 @@ export default function Home() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [ownedChars, setOwnedChars] = useState([]);
   const [todayQuests, setTodayQuests] = useState([]);
   const [weeklyGoal, setWeeklyGoal] = useState(null);
   const [comebackMsg, setComebackMsg] = useState(null);
@@ -55,8 +57,12 @@ export default function Home() {
       }
     }
 
-    const quests = await DailyChallengeRepo.filter({ user_email: u.email, date: today });
+    const [quests, chars] = await Promise.all([
+      DailyChallengeRepo.filter({ user_email: u.email, date: today }),
+      base44.entities.UserCharacter.filter({ user_email: u.email }),
+    ]);
     setTodayQuests(quests);
+    setOwnedChars(chars);
 
     // Wochenziel
     const week = getCurrentWeekKey();
@@ -72,12 +78,14 @@ export default function Home() {
 
   const handleRefresh = async () => {
     if (!user) return;
-    const [profiles, quests] = await Promise.all([
+    const [profiles, quests, chars] = await Promise.all([
       UserProfileRepo.filter({ created_by: user.email }),
       DailyChallengeRepo.filter({ user_email: user.email, date: today }),
+      base44.entities.UserCharacter.filter({ user_email: user.email }),
     ]);
     if (profiles.length > 0) setProfile(profiles[0]);
     setTodayQuests(quests);
+    setOwnedChars(chars);
   };
 
   if (loading) {
@@ -96,7 +104,6 @@ export default function Home() {
   const totalQuests = todayQuests.length;
   const allDone = totalQuests > 0 && completedQuests === totalQuests;
   const questPct = totalQuests > 0 ? Math.round((completedQuests / totalQuests) * 100) : 0;
-
   const nextQuest = todayQuests.find(q => q.status === "pending" || q.status === "in_progress") || null;
 
   return (
@@ -112,6 +119,13 @@ export default function Home() {
             {allDone ? "Heute geschafft 🎉" : "Was steht heute an?"}
           </h1>
         </motion.div>
+
+        {/* ── COMPANION ── */}
+        <CompanionWidgetConnected
+          profile={profile}
+          ownedChars={ownedChars}
+          completedToday={allDone}
+        />
 
         {/* Comeback Banner */}
         <AnimatePresence>

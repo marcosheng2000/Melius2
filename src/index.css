@@ -120,10 +120,14 @@ button, a, nav, header, [role="tab"], .no-select {
   padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
 }
 
-/* Scrollbar minimal */
-::-webkit-scrollbar { width: 3px; height: 3px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+/* Scrollbar sichtbar (rechte Seite) */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: hsl(var(--background)); }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary) / 0.6); }
+
+/* Firefox */
+* { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; }
 
 /* Hide scrollbar but keep scroll */
 .no-scrollbar::-webkit-scrollbar { display: none; }

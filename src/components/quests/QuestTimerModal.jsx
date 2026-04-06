@@ -29,16 +29,23 @@ const TIER_BAR = {
   unbreakable: "bg-red-500",
 };
 
-const MOTIVATION_MESSAGES = [
-  "Bleib dran. 🔥",
-  "Du schaffst das.",
-  "Fokus halten.",
-  "Noch ein bisschen.",
-  "Gib nicht auf.",
-  "Du bist fast da.",
-  "Stark bleiben.",
-  "Das zählt.",
-];
+const MOTIVATION_MESSAGES = {
+  25: [
+    "Gut gestartet! Weiter so. 💪",
+    "Ein Viertel geschafft – du rockst!",
+    "Der Anfang ist getan. Fokus!",
+  ],
+  50: [
+    "Halbzeit! Du schaffst das. 🔥",
+    "Die Hälfte ist durch – stark!",
+    "Mitten drin und mittendrin. Bleib dran.",
+  ],
+  75: [
+    "Du bist fast da! Nicht aufgeben. ⚡",
+    "75%! Noch ein kleiner Schritt.",
+    "Die Ziellinie ist in Sicht – alles geben!",
+  ],
+};
 
 // Zeige Message bei diesen Fortschritts-Punkten
 const MESSAGE_TRIGGERS = [0.25, 0.5, 0.75];
@@ -74,7 +81,9 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
       for (const trigger of MESSAGE_TRIGGERS) {
         if (progress >= trigger && !triggeredRef.current.has(trigger)) {
           triggeredRef.current.add(trigger);
-          const msg = MOTIVATION_MESSAGES[Math.floor(Math.random() * MOTIVATION_MESSAGES.length)];
+          const pct = Math.round(trigger * 100);
+          const pool = MOTIVATION_MESSAGES[pct] || ["Weiter so! 🔥"];
+          const msg = pool[Math.floor(Math.random() * pool.length)];
           setTimeout(() => showMotivation(msg), 0);
         }
       }
