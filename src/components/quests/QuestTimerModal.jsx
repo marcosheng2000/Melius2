@@ -10,6 +10,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Play, Pause } from "lucide-react";
 import { DIFFICULTY_TIERS } from "@/lib/questGenerator";
 
+const QUIT_MESSAGES = [
+  { msg: "Wirklich aufgeben? Du warst so nah dran! 💪", emoji: "😤" },
+  { msg: "Dein zukünftiges Ich wird dankbar sein, wenn du weitermachst.", emoji: "🌟" },
+  { msg: "Champions hören nicht auf, wenn es schwer wird.", emoji: "🏆" },
+  { msg: "Nur noch ein paar Minuten – du schaffst das!", emoji: "⚡" },
+  { msg: "Jeder Schritt zählt. Gib nicht auf!", emoji: "🔥" },
+];
+
 const TIER_BG = {
   effortless:  "from-emerald-950 to-emerald-900/60 border-emerald-700/40",
   everyday:    "from-sky-950 to-sky-900/60 border-sky-700/40",
@@ -56,6 +64,9 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
   const [running, setRunning] = useState(true);
   const [done, setDone] = useState(false);
   const [motivationMsg, setMotivationMsg] = useState(null);
+  const [quitPhase, setQuitPhase] = useState(null); // null | { msgIdx, countdown }
+  const quitTimerRef = useRef(null);
+  const quitMsgIdxRef = useRef(0);
   const intervalRef = useRef(null);
   const triggeredRef = useRef(new Set());
   const msgTimeoutRef = useRef(null);
@@ -109,6 +120,33 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
   }, []);
 
   useEffect(() => () => clearTimeout(msgTimeoutRef.current), []);
+  useEffect(() => () => clearInterval(quitTimerRef.current), []);
+
+  const handleCloseClick = () => {
+    if (done) { onClose(); return; }
+    const idx = quitMsgIdxRef.current;
+    if (idx >= QUIT_MESSAGES.length) { onClose(); return; }
+    setRunning(false);
+    setQuitPhase({ msgIdx: idx, countdown: 5 });
+    quitMsgIdxRef.current = idx + 1;
+    clearInterval(quitTimerRef.current);
+    let count = 5;
+    quitTimerRef.current = setInterval(() => {
+      count--;
+      if (count <= 0) {
+        clearInterval(quitTimerRef.current);
+        setQuitPhase(null);
+      } else {
+        setQuitPhase(prev => prev ? { ...prev, countdown: count } : null);
+      }
+    }, 1000);
+  };
+
+  const confirmQuit = () => {
+    clearInterval(quitTimerRef.current);
+    setQuitPhase(null);
+    onClose();
+  };
 
   const mins = Math.floor(remaining / 60).toString().padStart(2, "0");
   const secs = (remaining % 60).toString().padStart(2, "0");
@@ -134,7 +172,7 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
       <motion.div
         initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
         transition={{ type: "spring", damping: 28, stiffness: 300 }}
-        className={`w-full max-w-sm mx-auto bg-gradient-to-b ${TIER_BG[quest.difficulty] || TIER_BG.everyday} border rounded-t-3xl sm:rounded-3xl p-6 space-y-5`}
+        className={`relative w-full max-w-sm mx-auto bg-gradient-to-b ${TIER_BG[quest.difficulty] || TIER_BG.everyday} border rounded-t-3xl sm:rounded-3xl p-6 space-y-5`}
       >
         {/* Header */}
         <div className="flex items-start justify-between">
@@ -142,7 +180,7 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
             <span className="text-xs font-black uppercase tracking-widest opacity-60">{tier.emoji} {tier.label}</span>
             <h2 className="text-lg font-black text-white mt-1 leading-snug">{quest.title}</h2>
           </div>
-          <button onClick={onClose} className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+          <button onClick={handleCloseClick} className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
             <X className="w-4 h-4 text-white" />
           </button>
         </div>
@@ -235,6 +273,44 @@ export default function QuestTimerModal({ quest, onComplete, onClose }) {
           <span className="text-amber-300 font-bold">🪙 {quest.coin_reward} Coins</span>
           <span className="text-violet-300 font-bold">⚡ {quest.xp_reward} XP</span>
         </div>
+
+        {/* Quit Overlay */}
+        <AnimatePresence>
+          {quitPhase && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="absolute inset-0 rounded-t-3xl sm:rounded-3xl bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center gap-5 px-6"
+            >
+              <span className="text-5xl">{QUIT_MESSAGES[quitPhase.msgIdx]?.emoji}</span>
+              <p className="text-white font-black text-center text-lg leading-snug">
+                {QUIT_MESSAGES[quitPhase.msgIdx]?.msg}
+              </p>
+              <div className="flex flex-col items-center gap-1">
+                <p className="text-white/50 text-sm">Quest fortführen in {quitPhase.countdown}s…</p>
+                <div className="w-32 h-1.5 bg-white/20 rounded-full overflow-hidden mt-1">
+                  <motion.div
+                    className="h-full bg-white/60 rounded-full"
+                    initial={{ width: "100%" }}
+                    animate={{ width: "0%" }}
+                    transition={{ duration: 5, ease: "linear" }}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-3 w-full">
+                <button onClick={() => { clearInterval(quitTimerRef.current); setQuitPhase(null); setRunning(true); }}
+                  className="flex-1 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition-all">
+                  Weitermachen 💪
+                </button>
+                <button onClick={confirmQuit}
+                  className="px-4 py-3 rounded-2xl bg-red-500/20 hover:bg-red-500/30 text-red-300 font-bold text-sm transition-all">
+                  Aufgeben
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
     </motion.div>
   );

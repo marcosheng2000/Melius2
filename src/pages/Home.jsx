@@ -48,7 +48,7 @@ export default function Home() {
     // Streak-Check
     if (prof.last_completed_date && prof.last_completed_date !== today) {
       const diff = moment(today).diff(moment(prof.last_completed_date), "days");
-      if (diff > 1 && !prof.streak_shield_available) {
+      if (diff >= 2 && !prof.streak_shield_available) {
         await UserProfileRepo.update(prof.id, { current_streak: 0 });
         prof.current_streak = 0;
       }
