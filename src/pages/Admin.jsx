@@ -181,6 +181,8 @@ function EntityDrawer({ open, onClose, fields, entity, item, onSave }) {
   );
 }
 
+const ADMIN_PASSWORD = "WirtschaftundRecht";
+
 export default function Admin() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("challenges");
@@ -188,10 +190,24 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [authenticated, setAuthenticated] = useState(() => sessionStorage.getItem("admin_auth") === "1");
+  const [pwInput, setPwInput] = useState("");
+  const [pwError, setPwError] = useState(false);
+
+  const handlePasswordSubmit = (e) => {
+    e.preventDefault();
+    if (pwInput === ADMIN_PASSWORD) {
+      sessionStorage.setItem("admin_auth", "1");
+      setAuthenticated(true);
+    } else {
+      setPwError(true);
+      setPwInput("");
+    }
+  };
 
   useEffect(() => {
-    checkAdmin();
-  }, []);
+    if (authenticated) checkAdmin();
+  }, [authenticated]);
 
   useEffect(() => {
     loadItems();
@@ -219,6 +235,37 @@ export default function Admin() {
 
   const entity = base44.entities[ENTITY_MAP[tab]];
   const fields = FIELDS[tab];
+
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6 bg-background">
+        <div className="w-full max-w-sm space-y-5">
+          <div className="text-center space-y-2">
+            <div className="w-14 h-14 rounded-2xl bg-violet-600/20 border border-violet-600/30 flex items-center justify-center mx-auto">
+              <Shield className="w-7 h-7 text-violet-400" />
+            </div>
+            <h1 className="text-xl font-black text-foreground">Admin-Bereich</h1>
+            <p className="text-sm text-muted-foreground">Bitte Passwort eingeben</p>
+          </div>
+          <form onSubmit={handlePasswordSubmit} className="space-y-3">
+            <Input
+              type="password"
+              placeholder="Passwort"
+              value={pwInput}
+              onChange={e => { setPwInput(e.target.value); setPwError(false); }}
+              className={`rounded-2xl text-center text-base tracking-widest ${pwError ? "border-red-500" : ""}`}
+              autoFocus
+            />
+            {pwError && <p className="text-xs text-red-400 text-center">Falsches Passwort</p>}
+            <button type="submit"
+              className="w-full py-3 rounded-2xl bg-violet-600 text-white font-black text-sm hover:bg-violet-500 transition-colors">
+              Zugang
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
