@@ -49,10 +49,10 @@ export function getDifficultyForXp(totalXp = 0) {
 }
 
 const DIFFICULTY_DURATIONS = {
-  effortless:  { min: 2,  max: 5,  coins: [5,  15],  xp: [5,  10] },
-  everyday:    { min: 5,  max: 15, coins: [15, 30],  xp: [10, 20] },
-  hard:        { min: 20, max: 45, coins: [30, 60],  xp: [20, 40] },
-  unbreakable: { min: 45, max: 90, coins: [60, 120], xp: [40, 80] },
+  effortless:  { min: 2,  max: 5,  coins: [300,  500],  xp: [10,  20] },
+  everyday:    { min: 5,  max: 15, coins: [450,  700],  xp: [20, 40] },
+  hard:        { min: 20, max: 45, coins: [700,  1000], xp: [40, 70] },
+  unbreakable: { min: 45, max: 90, coins: [900,  1500], xp: [70, 120] },
 };
 
 const CATEGORY_CONTEXT = {

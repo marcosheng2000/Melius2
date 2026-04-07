@@ -92,7 +92,7 @@ export async function completeChallenge({ challenge, profile, user, today }) {
   const levelRewards = [];
   if (newLevel > oldLevel) {
     for (let lvl = oldLevel + 1; lvl <= newLevel; lvl++) {
-      const levelCoins = lvl * 50;
+      const levelCoins = lvl * 2500;
       updatedProfile.coin_balance += levelCoins;
       await UserProfileRepo.update(profile.id, { coin_balance: updatedProfile.coin_balance });
       await TransactionRepo.create({

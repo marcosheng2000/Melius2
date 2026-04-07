@@ -1,0 +1,54 @@
+{
+  "name": "CalendarGoal",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string",
+      "description": "Titel des Termins/Ziels"
+    },
+    "description": {
+      "type": "string",
+      "description": "Details zum Termin"
+    },
+    "date": {
+      "type": "string",
+      "description": "YYYY-MM-DD"
+    },
+    "time": {
+      "type": "string",
+      "description": "HH:MM - optionale Uhrzeit"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "termin",
+        "ziel",
+        "pruefung",
+        "event",
+        "training",
+        "lernen",
+        "erinnerung",
+        "sonstiges"
+      ],
+      "default": "termin",
+      "description": "Art des Eintrags"
+    },
+    "prep_days": {
+      "type": "number",
+      "default": 3,
+      "description": "Wie viele Tage vorher sollen Vorbereitungs-Quests generiert werden"
+    },
+    "related_category": {
+      "type": "string",
+      "description": "Kategorie f\u00fcr Quest-Vorbereitung (z.B. schule, fitness)"
+    }
+  },
+  "required": [
+    "user_email",
+    "title",
+    "date"
+  ]
+}

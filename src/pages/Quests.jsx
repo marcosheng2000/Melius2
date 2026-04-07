@@ -88,19 +88,25 @@ export default function Quests() {
     enabled: !!user && !!activeCategory,
   });
 
-  // Auto-generieren: nur wenn noch keine Quests für heute existieren
-  // (und NICHT wenn alle bereits erledigt sind - dann warten bis morgen)
+  // Auto-generieren: nur wenn noch KEINE Quests für heute existieren (erste Generierung)
   useEffect(() => {
     if (!ready || !user || !profile || !activeCategory || loadingQuests || generatingSet) return;
-    // Keine Quests vorhanden → generieren
+    // Noch nie Quests für heute → automatisch starten
     if (quests.length === 0) {
       handleGenerate();
     }
-  }, [ready, user, profile, activeCategory, loadingQuests, quests.length]);
+  }, [ready, user, profile, activeCategory, loadingQuests]);
+
+  const allDone = quests.length > 0 && quests.every(q => q.status === "completed");
 
   const handleGenerate = async () => {
     if (!user || !profile || generatingSet) return;
     setGeneratingSet(true);
+    // Löscht bestehende offene Quests (verhindert Duplikate bei erstem Aufruf)
+    const existing = await QuestRepo.filter({ user_email: user.email, date: today, category: activeCategory });
+    await Promise.all(
+      existing.filter(q => q.status !== "completed").map(q => QuestRepo.delete(q.id))
+    );
     const generated = await generateDailyQuestSet({ user, profile, category: activeCategory });
     await Promise.all(generated.map(q => QuestRepo.create(q)));
     queryClient.invalidateQueries({ queryKey: questsKey });
@@ -313,15 +319,23 @@ export default function Quests() {
                 />
               )}
 
-              {/* Alle erledigt → morgen neue */}
-              {quests.length > 0 && quests.every(q => q.status === "completed") && (
+              {/* Alle erledigt → neue Quests generieren */}
+              {allDone && (
                 <motion.div
                   initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                  className="bg-emerald-950/30 border border-emerald-700/30 rounded-2xl p-5 text-center"
+                  className="bg-emerald-950/30 border border-emerald-700/30 rounded-2xl p-5 text-center space-y-3"
                 >
-                  <p className="text-2xl mb-2">🎉</p>
+                  <p className="text-2xl">🎉</p>
                   <p className="font-bold text-foreground text-sm">Alle Quests erledigt!</p>
-                  <p className="text-xs text-muted-foreground mt-1">Morgen kommen neue Quests für dich.</p>
+                  <p className="text-xs text-muted-foreground">Du hast heute alles abgeschlossen. Möchtest du weitere Quests?</p>
+                  <button
+                    onClick={handleGenerate}
+                    disabled={generatingSet}
+                    className="flex items-center gap-2 mx-auto bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-black text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-violet-900/40"
+                  >
+                    {generatingSet ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    Neue Quests generieren
+                  </button>
                 </motion.div>
               )}
             </motion.div>
