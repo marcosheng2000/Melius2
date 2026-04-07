@@ -12,7 +12,7 @@ import { Loader2, Zap, Star, RefreshCw, Lock, Sparkles, Calendar } from "lucide-
 import moment from "moment";
 import "moment/locale/de";
 import auth from "@/services/auth";
-import { UserProfileRepo, QuestRepo, EventPrepPlanRepo } from "@/services/db";
+import { UserProfileRepo, QuestRepo, EventPrepPlanRepo, CalendarGoalRepo } from "@/services/db";
 import { completeChallenge } from "@/lib/rewardHandler";
 import {
   generateDailyQuestSet,
@@ -88,6 +88,7 @@ export default function Quests() {
   const [completionData, setCompletionData] = useState(null);
   const [activePrepPlan, setActivePrepPlan] = useState(null);
   const [prepPlanQuests, setPrepPlanQuests] = useState([]);
+  const [todayCalendarGoals, setTodayCalendarGoals] = useState([]);
 
   const today = moment().format("YYYY-MM-DD");
 
@@ -114,6 +115,9 @@ export default function Quests() {
       const todayQuests = (todayPlan.quest_plan || []).filter(q => q.date === today);
       setPrepPlanQuests(todayQuests);
     }
+    // Heutige Kalender-Einträge laden
+    const calGoals = await CalendarGoalRepo.filter({ user_email: u.email, date: today });
+    setTodayCalendarGoals(calGoals);
     const firstGoal = prof?.goals?.[0] || "fitness";
     setActiveCategory(firstGoal);
     setReady(true);
@@ -253,8 +257,8 @@ export default function Quests() {
     label: ALL_CAT_MAP[key]?.label || key,
     emoji: ALL_CAT_MAP[key]?.emoji || "⭐",
   }));
-  // Routine-Tab wenn heute ein aktiver Plan gilt
-  const hasRoutineToday = activePrepPlan && prepPlanQuests.length > 0;
+  // Routine-Tab immer anzeigen wenn Kalendereinträge ODER aktiver Plan heute
+  const hasRoutineToday = prepPlanQuests.length > 0 || todayCalendarGoals.length > 0;
 
   const activeCat = ALL_CAT_MAP[activeCategory];
 
@@ -341,11 +345,11 @@ export default function Quests() {
                 </div>
               </div>
               {prepPlanQuests.map((q, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+                <motion.div key={`prep_${i}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
                   className="rounded-2xl border p-5 space-y-4 bg-gradient-to-br from-amber-950/40 to-orange-950/30 border-amber-700/40">
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-black px-2.5 py-1 rounded-lg bg-amber-900/60 text-amber-300">
-                      📅 Routine
+                      📅 Vorbereitung
                     </span>
                     <span className="text-[10px] text-muted-foreground">{q.category} · {q.duration_minutes} Min</span>
                   </div>
@@ -373,6 +377,37 @@ export default function Quests() {
                   </button>
                 </motion.div>
               ))}
+
+              {/* Heutige Kalender-Termine */}
+              {todayCalendarGoals.map((goal, i) => (
+                <motion.div key={`cal_${goal.id}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (prepPlanQuests.length + i) * 0.05 }}
+                  className="rounded-2xl border p-5 space-y-3 bg-gradient-to-br from-sky-950/40 to-indigo-950/30 border-sky-700/40">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-black px-2.5 py-1 rounded-lg bg-sky-900/60 text-sky-300">
+                      🗓 Heute
+                    </span>
+                    {goal.time && <span className="text-[10px] text-muted-foreground">⏰ {goal.time} Uhr</span>}
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-lg ${
+                      goal.priority === "hoch" ? "bg-red-900/50 text-red-300" :
+                      goal.priority === "mittel" ? "bg-orange-900/50 text-orange-300" :
+                      "bg-slate-900/50 text-slate-400"
+                    }`}>{goal.priority}</span>
+                  </div>
+                  <div>
+                    <h2 className="text-base font-black text-foreground leading-tight">{goal.title}</h2>
+                    {goal.description && <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{goal.description}</p>}
+                  </div>
+                </motion.div>
+              ))}
+
+              {/* Leer-Zustand */}
+              {prepPlanQuests.length === 0 && todayCalendarGoals.length === 0 && (
+                <div className="text-center py-14">
+                  <p className="text-3xl mb-2">📅</p>
+                  <p className="text-sm font-bold text-foreground">Keine Routine heute</p>
+                  <p className="text-xs text-muted-foreground mt-1">Füge Termine im Kalender hinzu</p>
+                </div>
+              )}
             </motion.div>
           ) : (loadingQuests || generatingSet) ? (
             <div className="space-y-3">
