@@ -12,6 +12,7 @@ import { base44 } from "@/api/base44Client";
 import { getCurrentWeekKey, generateWeeklyGoals } from "@/lib/weeklyGoals";
 import { CompanionWidgetConnected } from "@/components/companion/CompanionWidget";
 import { Sounds } from "@/lib/sounds";
+import ProgressWorld from "@/components/home/ProgressWorld";
 
 moment.locale("de");
 
@@ -383,6 +384,12 @@ export default function Home() {
             </div>
           )}
         </motion.div>
+
+        {/* ── PROGRESS WORLD ── */}
+        <ProgressWorld
+          profile={profile}
+          todayQuests={todayQuests}
+        />
 
       </div>
     </PullToRefresh>
