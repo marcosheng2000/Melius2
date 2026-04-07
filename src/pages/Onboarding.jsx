@@ -168,6 +168,32 @@ function StepDifficulty({ data, setData }) {
   );
 }
 
+function StepPersonalGoals({ data, setData }) {
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-black text-foreground">Deine persönlichen Ziele?</h1>
+        <p className="text-muted-foreground text-sm mt-2">
+          Was möchtest du erreichen? Was hält dich zurück? Je mehr du schreibst, desto besser werden deine Quests. <span className="text-violet-400">(optional)</span>
+        </p>
+      </div>
+      <textarea
+        value={data.personal_text || ""}
+        onChange={e => setData(d => ({ ...d, personal_text: e.target.value }))}
+        placeholder="z.B. Ich möchte mehr Sport machen, aber mir fehlt die Motivation. Ich bin Student und lerne für Prüfungen..."
+        rows={6}
+        className="w-full px-4 py-4 rounded-2xl border border-white/10 bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 transition-all placeholder:text-muted-foreground/50 resize-none leading-relaxed"
+      />
+      <div className="flex items-start gap-3 bg-violet-950/30 border border-violet-700/30 rounded-2xl p-3">
+        <Sparkles className="w-4 h-4 text-violet-400 shrink-0 mt-0.5" />
+        <p className="text-xs text-violet-300 leading-relaxed">
+          Die KI analysiert deine Eingabe einmalig, um dir wirklich passende Quests zu erstellen.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 export default function Onboarding() {
@@ -195,6 +221,7 @@ export default function Onboarding() {
     { content: <StepCategories data={data} setData={setData} />, valid: data.goals.length > 0 },
     { content: <StepTime data={data} setData={setData} />, valid: true },
     { content: <StepDifficulty data={data} setData={setData} />, valid: true },
+    { content: <StepPersonalGoals data={data} setData={setData} />, valid: true },
   ];
 
   const go = (direction) => {
@@ -205,12 +232,37 @@ export default function Onboarding() {
   const handleFinish = async () => {
     setSaving(true);
     const generatedId = data.display_name.toLowerCase().replace(/\s+/g, "") + Math.floor(1000 + Math.random() * 9000);
+
+    // KI-Analyse der Nutzereingabe (einmalig beim Onboarding)
+    let ai_analysis = null;
+    if (data.personal_text?.trim()) {
+      try {
+        ai_analysis = await base44.integrations.Core.InvokeLLM({
+          prompt: `Analysiere kurz die persönlichen Ziele und Herausforderungen dieses Nutzers für eine Self-Improvement App.
+Nutzereingabe: "${data.personal_text}"
+Kategorien des Nutzers: ${data.goals.join(", ")}
+
+Antworte auf Deutsch in 2-3 Sätzen: Welche Hauptziele hat der Nutzer? Welche Kategorien sind besonders relevant?`,
+          response_json_schema: {
+            type: "object",
+            properties: {
+              summary: { type: "string" },
+              focus_areas: { type: "array", items: { type: "string" } },
+              motivation_type: { type: "string" }
+            }
+          }
+        });
+      } catch { ai_analysis = null; }
+    }
+
     await base44.entities.UserProfile.create({
       display_name: data.display_name,
       user_id: generatedId,
       goals: data.goals,
       daily_minutes: data.daily_minutes,
       difficulty: data.difficulty,
+      personal_text: data.personal_text || "",
+      ai_analysis: ai_analysis || {},
       onboarding_complete: true,
       coin_balance: 50,
       current_streak: 0,
