@@ -79,41 +79,59 @@ const ARP = [
 ];
 
 // ══════════════════════════════════════════════════════════════════════════
-// THEME A — "Quest" motif  (bars played over C-Am-F-G)
-// Simple 4-note rising idea: C→E→G→C' — then answered by a fall.
-// Very singable, like a short fanfare call.
-//   bar 1 (over C):   call   — C E G C'
-//   bar 2 (over Am):  echo   — A C E A  (same shape, minor colour)
-//   bar 3 (over F):   rise   — F A C' D'
-//   bar 4 (over G):   resolve— G B D' G  (half-close, invites repeat)
+// Melody scheduling uses two formats per bar entry:
+//   { notes: [...], rhythm: [...] }
+//   notes: array of frequencies (0 = rest)
+//   rhythm: array of beat offsets in units of BEAT2 (quarter note = 1.0)
+//
+// Standard 8th notes: offsets 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5
+// Triplets (3 in space of 2): offsets e.g. 0, 0.667, 1.333  (one group per beat)
+// ══════════════════════════════════════════════════════════════════════════
+
+// THEME A — "Dawn" — lyrical, flowing, with triplet ornaments
+// Chord backing: C  Am  F  G
 const MELODY_A = [
-  [ C5,  0, E5,  0, G5,  0, C5,  0],
-  [ A4,  0, C5,  0, E5,  0, A4,  0],
-  [ F4,  0, A4,  0, C5, D5,  0,  0],
-  [ G4,  0, B4,  0, D5,  0, G4,  0],
+  // bar 1 over C:  E–G–C' quarter feel, then triplet flourish G–E–D, land on C
+  { notes: [E5, G5, C5, G5,E5,D5, C5,  0 ],
+    rhythm: [0,  0.5, 1,  2, 2.333,2.667, 3, 3.5] },
+  // bar 2 over Am: A quarter, triplet C–D–E, G half note feel
+  { notes: [A4, C5,D5,E5,  G5,  0,  E5,  0 ],
+    rhythm: [0,  1, 1.333,1.667, 2,  2.5,  3,  3.5] },
+  // bar 3 over F:  F–A step, triplet A–C–D, resolve to C
+  { notes: [F4,  A4, A4,C5,D5,  C5,  0,  0 ],
+    rhythm: [0,  0.5,  1,1.333,1.667,  2.5,  3,  3.5] },
+  // bar 4 over G:  G–B–D rise, triplet D–E–D, G cadence
+  { notes: [G4, B4, D5, D5,E5,D5, G4,  0 ],
+    rhythm: [0,  0.5,  1,  2,2.333,2.667,  3,  3.5] },
 ];
 
-// ══════════════════════════════════════════════════════════════════════════
-// THEME B — "Victory" motif  (same chord backing)
-// A stepwise climbing idea with a triumphant peak — think Mario final level.
-//   bar 1 (over C):   climb  — C D E G
-//   bar 2 (over Am):  push   — A B C' E'
-//   bar 3 (over F):   peak   — F G A C'  (high point)
-//   bar 4 (over G):   fall   — G E D C  (satisfying resolution back home)
+// THEME B — "Hero Run" — punchy, rhythmic, energetic
+// Same chord backing: C  Am  F  G
 const MELODY_B = [
-  [ C5, D5, E5,  0, G5,  0,  0,  0],
-  [ A4, B4, C5,  0, E5,  0,  0,  0],
-  [ F4, G4, A4,  0, C5,  0,  0,  0],
-  [ G4,  0, E5, D5, C5,  0,  0,  0],
+  // bar 1 over C:  short–short–long feel  C–E–G–(rest)–C'
+  { notes: [C5, E5, G5,  0,  C5,  0,  G4,  0 ],
+    rhythm: [0, 0.5,  1, 1.5,  2,  2.5,  3,  3.5] },
+  // bar 2 over Am: A–C–E triplet, then long E, step down D–C
+  { notes: [A4,C5,E5, E5,  0, D5, C5,  0 ],
+    rhythm: [0, 0.333,0.667, 1, 1.5, 2, 2.5, 3] },
+  // bar 3 over F:  syncopated — F on 1, skip to A on 2.5, triplet up C–D–F
+  { notes: [F4,  0, A4,  0, C5,D5,F5,  0 ],
+    rhythm: [0, 0.5,  1, 1.5, 2,2.333,2.667, 3] },
+  // bar 4 over G:  G–B–D climb, triplet G–A–B, resolve down to G
+  { notes: [G4, B4, D5, G5,A4,B4, G4,  0 ],
+    rhythm: [0,  0.5,  1,  2,2.333,2.667,  3,  3.5] },
 ];
 
-// ══════════════════════════════════════════════════════════════════════════
-// Harmony — diatonic 3rd below MELODY_A, stays strictly in C major scale
+// Harmony — diatonic 3rd below MELODY_A, same rhythm
 const HARMONY_A = [
-  [ A4,  0, C5,  0, E5,  0, A4,  0],
-  [ F4,  0, A4,  0, C5,  0, F4,  0],
-  [ D4,  0, F4,  0, A4, B4,  0,  0],
-  [ E4,  0, G4,  0, B4,  0, E4,  0],
+  { notes: [C5, E5, A4, E5,C5,B4, A4,  0 ],
+    rhythm: [0,  0.5, 1,  2, 2.333,2.667, 3, 3.5] },
+  { notes: [F4, A4,B4,C5,  E5,  0,  C5,  0 ],
+    rhythm: [0,  1, 1.333,1.667, 2,  2.5,  3,  3.5] },
+  { notes: [D4,  F4, F4,A4,B4,  A4,  0,  0 ],
+    rhythm: [0,  0.5,  1,1.333,1.667,  2.5,  3,  3.5] },
+  { notes: [E4, G4, B4, B4,C5,B4, E4,  0 ],
+    rhythm: [0,  0.5,  1,  2,2.333,2.667,  3,  3.5] },
 ];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -248,35 +266,39 @@ function scheduleBar(barIdx, barStart, dest) {
     playNote(arp[s], arpTypes[phase-1], barStart + s*(B/4), B*0.22, arpVols[phase-1], dest);
 
   // ── Melody (phase 2+) ─────────────────────────────────────────────────────
+  const scheduleMel = (phrase, vol, type) => {
+    phrase.notes.forEach((f, i) => {
+      if (!f) return;
+      const t = barStart + phrase.rhythm[i] * B;
+      // note duration = gap to next note, capped at a quarter note
+      const nextT = phrase.rhythm[i+1] !== undefined
+        ? barStart + phrase.rhythm[i+1] * B
+        : barStart + BAR2;
+      const dur = Math.min((nextT - t) * 0.85, B * 0.9);
+      playNote(f, type, t, dur, vol, dest);
+    });
+  };
+
   if (phase >= 2 && phase <= 4) {
-    const melVols = [0,0.07,0.1,0.13,0];
-    mel.forEach((f, i) => {
-      if (!f) return;
-      playNote(f, "triangle", barStart + i*(B/2), B*0.38, melVols[phase-1], dest);
-    });
+    const melVols = [0, 0.07, 0.1, 0.13, 0];
+    scheduleMel(mel, melVols[phase-1], "triangle");
   }
-  // Phase 5: melody very soft, fading out
   if (phase === 5) {
-    mel.forEach((f, i) => {
-      if (!f) return;
-      playNote(f, "triangle", barStart + i*(B/2), B*0.38, 0.04, dest);
-    });
+    scheduleMel(mel, 0.04, "triangle");
   }
 
   // ── Harmony layer (phase 3 & 4) ───────────────────────────────────────────
   if (phase === 3 || phase === 4) {
     const hVol = phase === 3 ? 0.05 : 0.08;
-    harm.forEach((f, i) => {
-      if (!f) return;
-      playNote(f, "sine", barStart + i*(B/2), B*0.35, hVol, dest);
-    });
+    scheduleMel(harm, hVol, "sine");
   }
 
-  // ── Counter melody (phase 4 only — octave up, on even 8th steps) ──────────
+  // ── Counter melody (phase 4 only — play melody notes an octave up) ────────
   if (phase === 4) {
-    mel.forEach((f, i) => {
-      if (!f || i%2!==0) return;
-      playNote(f*2, "sine", barStart + i*(B/2), B*0.28, 0.045, dest);
+    mel.notes.forEach((f, i) => {
+      if (!f || i % 2 !== 0) return;
+      const t = barStart + mel.rhythm[i] * B;
+      playNote(f * 2, "sine", t, B * 0.28, 0.04, dest);
     });
   }
 
