@@ -36,6 +36,16 @@
       "default": "termin",
       "description": "Art des Eintrags"
     },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "niedrig",
+        "mittel",
+        "hoch"
+      ],
+      "default": "mittel",
+      "description": "Wichtigkeit des Eintrags"
+    },
     "prep_days": {
       "type": "number",
       "default": 3,
@@ -44,6 +54,15 @@
     "related_category": {
       "type": "string",
       "description": "Kategorie f\u00fcr Quest-Vorbereitung (z.B. schule, fitness)"
+    },
+    "has_prep_plan": {
+      "type": "boolean",
+      "default": false,
+      "description": "Hat dieser Eintrag einen aktiven KI-Vorbereitungsplan?"
+    },
+    "prep_plan_id": {
+      "type": "string",
+      "description": "ID des verkn\u00fcpften EventPrepPlan"
     }
   },
   "required": [

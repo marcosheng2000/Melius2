@@ -1,0 +1,115 @@
+{
+  "name": "EventPrepPlan",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "goal_id": {
+      "type": "string",
+      "description": "ID des CalendarGoal-Eintrags"
+    },
+    "goal_title": {
+      "type": "string"
+    },
+    "goal_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD \u2013 Datum des Events"
+    },
+    "goal_type": {
+      "type": "string"
+    },
+    "prep_start_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD \u2013 Beginn der Vorbereitung"
+    },
+    "prep_end_date": {
+      "type": "string",
+      "description": "YYYY-MM-DD \u2013 letzter Vorbereitungstag (= Vortag des Events)"
+    },
+    "prep_duration_days": {
+      "type": "number",
+      "description": "Anzahl Tage Vorbereitung"
+    },
+    "intensity": {
+      "type": "string",
+      "enum": [
+        "leicht",
+        "moderat",
+        "intensiv"
+      ],
+      "default": "moderat"
+    },
+    "ai_analysis": {
+      "type": "string",
+      "description": "KI-Analyse des Events als Text"
+    },
+    "suggested_categories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Relevante Kategorien f\u00fcr die Vorbereitung"
+    },
+    "quest_plan": {
+      "type": "array",
+      "description": "Geplante Quests pro Tag",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "duration_minutes": {
+            "type": "number"
+          },
+          "difficulty": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "completed_quest_count": {
+      "type": "number",
+      "default": 0
+    },
+    "total_quest_count": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "completed",
+        "cancelled"
+      ],
+      "default": "active"
+    },
+    "user_feedback": {
+      "type": "string",
+      "enum": [
+        "zu_leicht",
+        "passt",
+        "zu_schwer"
+      ],
+      "description": "Nutzerfeedback zur Intensit\u00e4t"
+    }
+  },
+  "required": [
+    "user_email",
+    "goal_id",
+    "goal_title",
+    "goal_date",
+    "prep_start_date"
+  ]
+}

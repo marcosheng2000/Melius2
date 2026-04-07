@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Plus, Trash2, Calendar, X, Sparkles, Clock, CheckCircle2, Lock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Trash2, Calendar, X, Sparkles, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
 import moment from "moment";
 import "moment/locale/de";
-import { UserProfileRepo, CalendarGoalRepo, QuestRepo } from "@/services/db";
+import { UserProfileRepo, CalendarGoalRepo, QuestRepo, EventPrepPlanRepo } from "@/services/db";
 import auth from "@/services/auth";
 import PullToRefresh from "@/components/ui/PullToRefresh";
+import EventPrepModal from "@/components/planner/EventPrepModal";
+import PrepPlanCard from "@/components/planner/PrepPlanCard";
 
 moment.locale("de");
 
@@ -20,12 +22,10 @@ const GOAL_TYPES = [
   { key: "sonstiges",  label: "Sonstiges",  emoji: "📌", color: "text-slate-400 bg-slate-800/40 border-slate-700/40" },
 ];
 
-const PREP_CATEGORIES = [
-  { key: "schule", label: "Schule/Lernen", emoji: "🎓" },
-  { key: "fitness", label: "Fitness", emoji: "💪" },
-  { key: "kochen", label: "Kochen", emoji: "🍳" },
-  { key: "achtsamkeit", label: "Achtsamkeit", emoji: "🧘" },
-  { key: "produktivitaet", label: "Produktivität", emoji: "⚡" },
+const PRIORITY_OPTS = [
+  { key: "niedrig", label: "Niedrig", color: "bg-slate-800/40 border-slate-600/40 text-slate-400" },
+  { key: "mittel",  label: "Mittel",  color: "bg-amber-950/40 border-amber-700/40 text-amber-400" },
+  { key: "hoch",    label: "Hoch",    color: "bg-red-950/40 border-red-700/40 text-red-400" },
 ];
 
 const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -34,13 +34,17 @@ export default function Planner() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [goals, setGoals] = useState([]);
+  const [prepPlans, setPrepPlans] = useState([]);
   const [currentMonth, setCurrentMonth] = useState(moment().startOf("month"));
   const [selectedDate, setSelectedDate] = useState(moment().format("YYYY-MM-DD"));
   const [showAddGoal, setShowAddGoal] = useState(false);
-  const [showPrepSuggestions, setShowPrepSuggestions] = useState(null);
+  const [prepModalGoal, setPrepModalGoal] = useState(null); // goal für KI-Modal
   const [loading, setLoading] = useState(true);
   const [pastQuests, setPastQuests] = useState([]);
-  const [form, setForm] = useState({ title: "", description: "", type: "termin", time: "", prep_days: 3, related_category: "" });
+  const [form, setForm] = useState({
+    title: "", description: "", type: "termin", time: "",
+    priority: "mittel", related_category: "",
+  });
 
   useEffect(() => { init(); }, []);
 
@@ -48,42 +52,44 @@ export default function Planner() {
     const u = await auth.me();
     setUser(u);
     const profiles = await UserProfileRepo.filter({ created_by: u.email });
-    if (profiles.length > 0) setProfile(profiles[0]);
-    const g = await CalendarGoalRepo.filter({ user_email: u.email }, "-date", 200);
+    const prof = profiles[0] ?? null;
+    setProfile(prof);
+    const [g, pq, plans] = await Promise.all([
+      CalendarGoalRepo.filter({ user_email: u.email }, "-date", 200),
+      QuestRepo.filter({ user_email: u.email }, "-date", 100),
+      EventPrepPlanRepo.filter({ user_email: u.email, status: "active" }, "-created_date", 20),
+    ]);
     setGoals(g);
-    // Vergangene Quests für Kalender-Verlauf
-    const pq = await QuestRepo.filter({ user_email: u.email }, "-date", 100);
     setPastQuests(pq);
+    setPrepPlans(plans);
     setLoading(false);
   };
 
   const handleRefresh = async () => {
     if (!user) return;
-    const [g, pq] = await Promise.all([
+    const [g, pq, plans] = await Promise.all([
       CalendarGoalRepo.filter({ user_email: user.email }, "-date", 200),
       QuestRepo.filter({ user_email: user.email }, "-date", 100),
+      EventPrepPlanRepo.filter({ user_email: user.email, status: "active" }, "-created_date", 20),
     ]);
     setGoals(g);
     setPastQuests(pq);
+    setPrepPlans(plans);
   };
 
   const addGoal = async () => {
     if (!user || !form.title.trim()) return;
     const tempId = `temp_${Date.now()}`;
     const optimistic = {
-      id: tempId,
-      user_email: user.email,
-      title: form.title,
-      description: form.description,
-      type: form.type,
-      time: form.time || null,
-      date: selectedDate,
-      prep_days: form.prep_days,
+      id: tempId, user_email: user.email,
+      title: form.title, description: form.description,
+      type: form.type, time: form.time || null,
+      date: selectedDate, priority: form.priority,
       related_category: form.related_category,
     };
     setGoals(prev => [...prev, optimistic]);
     setShowAddGoal(false);
-    setForm({ title: "", description: "", type: "termin", time: "", prep_days: 3, related_category: "" });
+    setForm({ title: "", description: "", type: "termin", time: "", priority: "mittel", related_category: "" });
     const saved = await CalendarGoalRepo.create(optimistic);
     setGoals(prev => prev.map(g => g.id === tempId ? saved : g));
   };
@@ -112,21 +118,8 @@ export default function Planner() {
   const isFuture = selectedDate > todayStr;
   const isToday = selectedDate === todayStr;
 
-  // Upcoming goals (next 14 days) for prep indicator
-  const upcomingGoals = goals.filter(g => {
-    const diff = moment(g.date).diff(moment(todayStr), "days");
-    return diff > 0 && diff <= 14;
-  });
-
-  const getPrepQuests = (goal) => {
-    const daysUntil = moment(goal.date).diff(moment(todayStr), "days");
-    const cat = goal.related_category || "schule";
-    const suggestions = [];
-    if (daysUntil >= 5) suggestions.push({ day: daysUntil - 4, text: `Überblick verschaffen: Was brauchst du für „${goal.title}"?`, emoji: "🗺️" });
-    if (daysUntil >= 3) suggestions.push({ day: daysUntil - 2, text: `Hauptvorbereitung: Übe/plane das Wichtigste für „${goal.title}"`, emoji: "⚡" });
-    if (daysUntil >= 1) suggestions.push({ day: 1, text: `Letzte Vorbereitung: Alles checken, ausruhen, mentale Vorbereitung`, emoji: "✅" });
-    return suggestions;
-  };
+  // Aktive Pläne (nächste 60 Tage)
+  const activePlans = prepPlans.filter(p => moment(p.goal_date).diff(moment(todayStr), "days") >= 0);
 
   if (loading) {
     return (
@@ -177,12 +170,13 @@ export default function Planner() {
                 const isTodayCell = dateStr === todayStr;
                 const isSelected = dateStr === selectedDate;
                 const isPastCell = dateStr < todayStr;
-                const hasGoal = goals.some(g => g.date === dateStr);
-                const goalTypes = goals.filter(g => g.date === dateStr).map(g => g.type);
-                const hasPruefung = goalTypes.includes("pruefung");
+                const dayGoals = goals.filter(g => g.date === dateStr);
+                const hasGoal = dayGoals.length > 0;
+                const hasPruefung = dayGoals.some(g => g.type === "pruefung");
+                const hasHigh = dayGoals.some(g => g.priority === "hoch");
+                const hasPrepPlan = dayGoals.some(g => g.has_prep_plan);
                 const dayNum = moment(dateStr).date();
-                const dayQuests = pastQuests.filter(q => q.date === dateStr);
-                const hasCompletedQuest = dayQuests.some(q => q.status === "completed");
+                const hasCompletedQuest = pastQuests.some(q => q.date === dateStr && q.status === "completed");
 
                 return (
                   <button key={dateStr} onClick={() => setSelectedDate(dateStr)}
@@ -190,17 +184,19 @@ export default function Planner() {
                       ${isSelected ? "bg-violet-500 text-white shadow-lg shadow-violet-900/40" :
                         isTodayCell ? "bg-violet-500/20 text-violet-300 border border-violet-500/40" :
                         hasPruefung && !isPastCell ? "bg-red-950/30 text-red-300 border border-red-800/40" :
+                        hasHigh && !isPastCell ? "bg-amber-950/20 text-amber-200 border border-amber-700/30" :
                         isPastCell ? "opacity-40 text-muted-foreground" :
                         "hover:bg-white/8 text-foreground"}`}
                   >
                     {dayNum}
-                    {/* Dot: completed quest or goal */}
-                    {(hasGoal || hasCompletedQuest) && (
-                      <span className={`absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ${
-                        isSelected ? "bg-white" :
-                        hasCompletedQuest ? "bg-emerald-400" :
-                        hasPruefung ? "bg-red-400" : "bg-violet-400"
-                      }`} />
+                    {/* Dots */}
+                    <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 flex gap-0.5">
+                      {hasCompletedQuest && <span className="w-1 h-1 rounded-full bg-emerald-400" />}
+                      {hasGoal && !hasCompletedQuest && <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-white" : hasPruefung ? "bg-red-400" : hasPrepPlan ? "bg-violet-300" : "bg-violet-500"}`} />}
+                    </div>
+                    {/* Prep-Plan Indikator */}
+                    {hasPrepPlan && !isPastCell && !isSelected && (
+                      <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-violet-400" />
                     )}
                   </button>
                 );
@@ -208,51 +204,15 @@ export default function Planner() {
             </div>
           </div>
 
-          {/* Upcoming Goal Prep-Hinweise */}
-          {upcomingGoals.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-amber-400 uppercase tracking-widest flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Bevorstehend – Quest-Vorbereitung
+          {/* Aktive Vorbereitungspläne */}
+          {activePlans.length > 0 && (
+            <div className="space-y-3">
+              <p className="text-xs font-bold text-violet-400 uppercase tracking-widest flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> Aktive Vorbereitungspläne
               </p>
-              {upcomingGoals.map(goal => {
-                const daysUntil = moment(goal.date).diff(moment(todayStr), "days");
-                const typeInfo = GOAL_TYPES.find(t => t.key === goal.type) || GOAL_TYPES[4];
-                return (
-                  <button key={goal.id} onClick={() => setShowPrepSuggestions(showPrepSuggestions?.id === goal.id ? null : goal)}
-                    className={`w-full text-left px-4 py-3 rounded-2xl border ${typeInfo.color} flex items-center gap-3 transition-all`}>
-                    <span className="text-2xl">{typeInfo.emoji}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-black leading-tight truncate">{goal.title}</p>
-                      <p className="text-[10px] opacity-70 mt-0.5">In {daysUntil} Tag{daysUntil !== 1 ? "en" : ""} · {moment(goal.date).format("D. MMM")}</p>
-                    </div>
-                    <Sparkles className="w-4 h-4 opacity-70 shrink-0" />
-                  </button>
-                );
-              })}
-
-              {/* Prep-Vorschläge */}
-              <AnimatePresence>
-                {showPrepSuggestions && (
-                  <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden">
-                    <div className="bg-violet-950/30 border border-violet-700/40 rounded-2xl p-4 space-y-3">
-                      <p className="text-xs font-black text-violet-300 flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5" /> Vorbereitungs-Quests für „{showPrepSuggestions.title}"
-                      </p>
-                      {getPrepQuests(showPrepSuggestions).map((q, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs">
-                          <span className="text-base leading-none">{q.emoji}</span>
-                          <div>
-                            <p className="font-semibold text-foreground">{q.text}</p>
-                            <p className="text-muted-foreground mt-0.5">{q.day} Tag{q.day !== 1 ? "e" : ""} vorher als Quest starten</p>
-                          </div>
-                        </div>
-                      ))}
-                      <p className="text-[10px] text-violet-400/70">💡 Gehe zum KI-Coach und sage: „Ich bereite mich auf {showPrepSuggestions.title} vor", um passende Quests zu erhalten.</p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {activePlans.map(plan => (
+                <PrepPlanCard key={plan.id} plan={plan} onUpdate={handleRefresh} />
+              ))}
             </div>
           )}
 
@@ -266,7 +226,6 @@ export default function Planner() {
                   {isPast && <span className="text-[10px] text-muted-foreground font-semibold">Vergangenheit</span>}
                 </h2>
               </div>
-              {/* Nur für heute und Zukunft planbar */}
               {!isPast && (
                 <button onClick={() => setShowAddGoal(true)}
                   className="flex items-center gap-1.5 text-xs font-bold text-violet-400 bg-violet-500/10 border border-violet-500/30 px-3 py-1.5 rounded-xl hover:bg-violet-500/20 transition-colors min-h-[36px]">
@@ -309,28 +268,66 @@ export default function Planner() {
                   </p>
                 )}
                 {selectedDayGoals.map(goal => {
-                  const typeInfo = GOAL_TYPES.find(t => t.key === goal.type) || GOAL_TYPES[4];
+                  const typeInfo = GOAL_TYPES.find(t => t.key === goal.type) || GOAL_TYPES[7];
+                  const daysUntil = moment(goal.date).diff(moment(todayStr), "days");
+                  const canPrep = !isPast && daysUntil >= 2;
+                  const linkedPlan = prepPlans.find(p => p.goal_id === goal.id);
+
                   return (
                     <motion.div key={goal.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-2xl border ${typeInfo.color}`}>
-                      <span className="text-xl shrink-0">{typeInfo.emoji}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-black truncate">{goal.title}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          {goal.time && (
-                            <span className="text-[10px] opacity-80 flex items-center gap-0.5">
-                              <Clock className="w-2.5 h-2.5" /> {goal.time}
-                            </span>
-                          )}
-                          {goal.description && <p className="text-[10px] opacity-70 truncate">{goal.description}</p>}
+                      className={`rounded-2xl border ${typeInfo.color} overflow-hidden`}>
+                      <div className="flex items-center gap-3 px-4 py-3">
+                        <span className="text-xl shrink-0">{typeInfo.emoji}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-black truncate">{goal.title}</p>
+                            {goal.priority === "hoch" && (
+                              <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
+                            )}
+                            {goal.has_prep_plan && (
+                              <Sparkles className="w-3 h-3 text-violet-400 shrink-0" />
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                            {goal.time && (
+                              <span className="text-[10px] opacity-80 flex items-center gap-0.5">
+                                <Clock className="w-2.5 h-2.5" /> {goal.time}
+                              </span>
+                            )}
+                            {goal.description && <p className="text-[10px] opacity-70 truncate max-w-[140px]">{goal.description}</p>}
+                            {goal.priority && goal.priority !== "mittel" && (
+                              <span className="text-[10px] font-bold opacity-80">
+                                {goal.priority === "hoch" ? "⚠️ Hoch" : ""}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10px] opacity-60 mt-0.5">{typeInfo.label}</p>
                         </div>
-                        <p className="text-[10px] opacity-60 mt-0.5">{typeInfo.label}</p>
+                        {!isPast && (
+                          <button onClick={() => removeGoal(goal.id)} aria-label="Entfernen"
+                            className="w-11 h-11 flex items-center justify-center opacity-50 hover:opacity-100 -mr-2 shrink-0 transition-opacity">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
-                      {!isPast && (
-                        <button onClick={() => removeGoal(goal.id)} aria-label="Entfernen"
-                          className="w-11 h-11 flex items-center justify-center opacity-50 hover:opacity-100 -mr-2 shrink-0 transition-opacity">
-                          <Trash2 className="w-4 h-4" />
+
+                      {/* KI-Vorbereitung Button */}
+                      {canPrep && !goal.has_prep_plan && (
+                        <button onClick={() => setPrepModalGoal(goal)}
+                          className="w-full flex items-center justify-center gap-2 py-2.5 border-t border-white/10 text-xs font-black bg-violet-600/20 hover:bg-violet-600/30 transition-colors text-violet-300">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Mit KI vorbereiten
                         </button>
+                      )}
+
+                      {/* Plan vorhanden */}
+                      {goal.has_prep_plan && linkedPlan && (
+                        <div className="flex items-center justify-center gap-2 py-2 border-t border-white/10 bg-violet-950/20">
+                          <Sparkles className="w-3 h-3 text-violet-400" />
+                          <span className="text-[10px] font-bold text-violet-300">
+                            Vorbereitungsplan aktiv · {linkedPlan.completed_quest_count}/{linkedPlan.total_quest_count} Quests
+                          </span>
+                        </div>
                       )}
                     </motion.div>
                   );
@@ -360,12 +357,12 @@ export default function Planner() {
               onClick={() => setShowAddGoal(false)} />
             <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 260 }}
-              className="relative w-full max-w-lg bg-card border-t border-white/10 rounded-t-3xl p-6 pb-12 space-y-4 z-10 max-h-[85vh] overflow-y-auto">
+              className="relative w-full max-w-lg bg-card border-t border-white/10 rounded-t-3xl p-6 pb-12 space-y-4 z-10 max-h-[90vh] overflow-y-auto">
 
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-black text-foreground flex items-center gap-2">
                   <Calendar className="w-5 h-5 text-violet-400" />
-                  Termin / Ziel eintragen
+                  Termin eintragen
                 </h2>
                 <button onClick={() => setShowAddGoal(false)}
                   className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
@@ -376,9 +373,7 @@ export default function Planner() {
               <p className="text-xs text-muted-foreground">{moment(selectedDate).format("dddd, D. MMMM YYYY")}</p>
 
               {/* Titel */}
-              <input
-                type="text"
-                placeholder="Was ist der Termin / das Ziel?"
+              <input type="text" placeholder="Was ist der Termin / das Ziel?"
                 value={form.title}
                 onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                 className="w-full bg-background border border-white/10 rounded-2xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-violet-500/60"
@@ -387,9 +382,7 @@ export default function Planner() {
               {/* Uhrzeit */}
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-muted-foreground shrink-0" />
-                <input
-                  type="time"
-                  value={form.time}
+                <input type="time" value={form.time}
                   onChange={e => setForm(f => ({ ...f, time: e.target.value }))}
                   className="flex-1 bg-background border border-white/10 rounded-2xl px-4 py-3 text-sm text-foreground outline-none focus:border-violet-500/60"
                 />
@@ -397,8 +390,7 @@ export default function Planner() {
               </div>
 
               {/* Beschreibung */}
-              <textarea
-                placeholder="Details (optional)"
+              <textarea placeholder="Details (optional)"
                 value={form.description}
                 onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                 rows={2}
@@ -408,37 +400,43 @@ export default function Planner() {
               {/* Typ */}
               <div>
                 <p className="text-xs font-bold text-muted-foreground mb-2">Art des Eintrags</p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-2">
                   {GOAL_TYPES.map(t => (
                     <button key={t.key} onClick={() => setForm(f => ({ ...f, type: t.key }))}
-                      className={`flex flex-col items-center gap-1 py-2.5 rounded-2xl border text-xs font-bold transition-all ${
+                      className={`flex flex-col items-center gap-1 py-2 rounded-2xl border text-[10px] font-bold transition-all ${
                         form.type === t.key ? t.color : "bg-white/5 border-white/10 text-muted-foreground"
                       }`}>
-                      <span className="text-lg">{t.emoji}</span>
+                      <span className="text-base">{t.emoji}</span>
                       {t.label}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Quest-Vorbereitung Kategorie */}
+              {/* Priorität */}
               <div>
-                <p className="text-xs font-bold text-muted-foreground mb-2 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-violet-400" /> Vorbereitungs-Quests (Kategorie)
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button onClick={() => setForm(f => ({ ...f, related_category: "" }))}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${!form.related_category ? "bg-violet-600 text-white border-transparent" : "bg-white/5 border-white/10 text-muted-foreground"}`}>
-                    Keine
-                  </button>
-                  {PREP_CATEGORIES.map(c => (
-                    <button key={c.key} onClick={() => setForm(f => ({ ...f, related_category: c.key }))}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${form.related_category === c.key ? "bg-violet-600 text-white border-transparent" : "bg-white/5 border-white/10 text-muted-foreground"}`}>
-                      {c.emoji} {c.label}
+                <p className="text-xs font-bold text-muted-foreground mb-2">Priorität</p>
+                <div className="flex gap-2">
+                  {PRIORITY_OPTS.map(p => (
+                    <button key={p.key} onClick={() => setForm(f => ({ ...f, priority: p.key }))}
+                      className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all ${
+                        form.priority === p.key ? p.color : "bg-white/5 border-white/10 text-muted-foreground"
+                      }`}>
+                      {p.label}
                     </button>
                   ))}
                 </div>
               </div>
+
+              {/* KI-Hinweis */}
+              {(isFuture || isToday) && moment(selectedDate).diff(todayStr, "days") >= 2 && (
+                <div className="bg-violet-950/30 border border-violet-700/30 rounded-xl p-3 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-violet-400 shrink-0" />
+                  <p className="text-[11px] text-violet-300">
+                    Nach dem Eintragen kannst du mit <strong>„Mit KI vorbereiten"</strong> einen personalisierten Vorbereitungsplan erstellen lassen.
+                  </p>
+                </div>
+              )}
 
               <button onClick={addGoal} disabled={!form.title.trim()}
                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-black text-sm disabled:opacity-40 min-h-[52px]">
@@ -446,6 +444,23 @@ export default function Planner() {
               </button>
             </motion.div>
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* KI-Vorbereitungs-Modal */}
+      <AnimatePresence>
+        {prepModalGoal && (
+          <EventPrepModal
+            goal={prepModalGoal}
+            profile={profile}
+            onClose={() => setPrepModalGoal(null)}
+            onPlanCreated={(plan) => {
+              setPrepPlans(prev => [...prev, plan]);
+              setGoals(prev => prev.map(g =>
+                g.id === prepModalGoal.id ? { ...g, has_prep_plan: true, prep_plan_id: plan.id } : g
+              ));
+            }}
+          />
         )}
       </AnimatePresence>
     </>
