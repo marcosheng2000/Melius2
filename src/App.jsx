@@ -1,4 +1,6 @@
 import { Toaster } from "@/components/ui/toaster"
+import { useEffect } from 'react';
+import { Sounds } from '@/lib/sounds';
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from '@/lib/ThemeContext'
 import { queryClientInstance } from '@/lib/query-client'
@@ -88,9 +90,32 @@ const AuthenticatedApp = () => {
   );
 };
 
+function AmbientStarter() {
+  useEffect(() => {
+    const start = () => {
+      if (!Sounds.ambientRunning) Sounds.ambientStart();
+      // Remove listeners after first interaction
+      window.removeEventListener("click", start);
+      window.removeEventListener("touchstart", start);
+      window.removeEventListener("keydown", start);
+    };
+    window.addEventListener("click", start, { once: true });
+    window.addEventListener("touchstart", start, { once: true });
+    window.addEventListener("keydown", start, { once: true });
+    return () => {
+      window.removeEventListener("click", start);
+      window.removeEventListener("touchstart", start);
+      window.removeEventListener("keydown", start);
+      Sounds.ambientStop();
+    };
+  }, []);
+  return null;
+}
+
 function App() {
   return (
     <ThemeProvider>
+      <AmbientStarter />
       <AuthProvider>
         <TabStateProvider>
           <QueryClientProvider client={queryClientInstance}>

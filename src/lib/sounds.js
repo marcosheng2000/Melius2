@@ -10,6 +10,70 @@ function getCtx() {
   return ctx;
 }
 
+// ── Ambient Pulse Loop ──────────────────────────────────────────────────────
+// A soft, pulsing drone that runs throughout the app.
+// Call Sounds.ambientStart() once on app load, Sounds.ambientStop() to stop.
+
+let ambientNodes = null;
+
+function startAmbient() {
+  try {
+    const ac = getCtx();
+
+    // Base drone — low sine
+    const drone = ac.createOscillator();
+    const droneGain = ac.createGain();
+    drone.type = "sine";
+    drone.frequency.value = 80;
+    droneGain.gain.value = 0.04;
+    drone.connect(droneGain);
+    droneGain.connect(ac.destination);
+    drone.start();
+
+    // LFO to pulse the drone volume (1 pulse per ~2s)
+    const lfo = ac.createOscillator();
+    const lfoGain = ac.createGain();
+    lfo.type = "sine";
+    lfo.frequency.value = 0.5; // 0.5 Hz = once every 2 seconds
+    lfoGain.gain.value = 0.035; // depth of pulse
+    lfo.connect(lfoGain);
+    lfoGain.connect(droneGain.gain);
+    lfo.start();
+
+    // Soft high shimmer — triangle at 528 Hz (calm)
+    const shimmer = ac.createOscillator();
+    const shimmerGain = ac.createGain();
+    shimmer.type = "triangle";
+    shimmer.frequency.value = 528;
+    shimmerGain.gain.value = 0.008;
+    shimmer.connect(shimmerGain);
+    shimmerGain.connect(ac.destination);
+    shimmer.start();
+
+    // LFO for shimmer (slower, 0.3 Hz)
+    const lfo2 = ac.createOscillator();
+    const lfo2Gain = ac.createGain();
+    lfo2.type = "sine";
+    lfo2.frequency.value = 0.3;
+    lfo2Gain.gain.value = 0.007;
+    lfo2.connect(lfo2Gain);
+    lfo2Gain.connect(shimmerGain.gain);
+    lfo2.start();
+
+    ambientNodes = { drone, lfo, shimmer, lfo2, droneGain, shimmerGain };
+  } catch {}
+}
+
+function stopAmbient() {
+  if (!ambientNodes) return;
+  try {
+    const { drone, lfo, shimmer, lfo2 } = ambientNodes;
+    const ac = getCtx();
+    [drone, lfo, shimmer, lfo2].forEach(n => { try { n.stop(ac.currentTime + 0.5); } catch {} });
+    ambientNodes = null;
+  } catch {}
+}
+
 function beep({ freq = 440, type = "sine", duration = 0.15, volume = 0.3, decay = 0.1 }) {
   try {
     const ac = getCtx();
@@ -85,4 +149,9 @@ export const Sounds = {
       setTimeout(() => beep({ freq: f, type: "triangle", duration: 0.2, volume: 0.22 }), i * 80);
     });
   },
+
+  // Ambient pulsing drone — call once to start, call stop to end
+  ambientStart: startAmbient,
+  ambientStop: stopAmbient,
+  get ambientRunning() { return ambientNodes !== null; },
 };
