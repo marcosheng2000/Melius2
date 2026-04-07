@@ -44,7 +44,14 @@ Deno.serve(async (req) => {
 
     // Strukturierte JSON-Ausgabe falls Schema angegeben
     if (response_json_schema) {
-      body.response_format = { type: "json_object" };
+      body.response_format = {
+        type: "json_schema",
+        json_schema: {
+          name: "response",
+          strict: true,
+          schema: response_json_schema,
+        },
+      };
     }
 
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
