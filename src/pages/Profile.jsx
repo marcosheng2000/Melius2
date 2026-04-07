@@ -8,7 +8,7 @@ import AddCategoriesModal from "@/components/profile/AddCategoriesModal";
 import DeleteAccountSheet from "@/components/profile/DeleteAccountSheet";
 import {
   Coins, Ticket, Crown, LogOut, ChevronRight,
-  Flame, Star, Trophy, Plus, Trash2, Settings, BarChart2
+  Flame, Star, Trophy, Plus, Trash2, Settings, BarChart2, Users
 } from "lucide-react";
 
 const ALL_CATEGORIES_MAP = {
@@ -73,6 +73,7 @@ export default function Profile() {
 
   const menuItems = [
     { icon: BarChart2, label: "Statistiken", desc: "Dein Fortschritt", page: "Stats", color: "text-violet-400" },
+    { icon: Users, label: "Community", desc: "Freunde & Chats", page: "Community", color: "text-sky-400" },
     { icon: Coins, label: "Wallet", desc: "Coins & Verlauf", page: "Wallet", color: "text-amber-400" },
     { icon: Ticket, label: "Gutscheine", desc: "Deine Coupons", page: "Coupons", color: "text-emerald-400" },
     { icon: Crown, label: "Premium", desc: profile?.is_premium ? "Aktiv" : "Upgraden", page: "Premium", color: "text-orange-400" },

@@ -23,7 +23,7 @@ const PAGE_TO_TAB = {
   Planner: "Planner",
   Characters: "Characters",
   Quests: "Quests", Coach: "Quests", Challenges: "Quests",
-  Profile: "Profile", Wallet: "Profile", Coupons: "Profile", Premium: "Profile", Shop: "Profile",
+  Profile: "Profile", Wallet: "Profile", Coupons: "Profile", Premium: "Profile", Shop: "Profile", Community: "Profile",
 };
 
 export default function Layout({ children, currentPageName }) {
