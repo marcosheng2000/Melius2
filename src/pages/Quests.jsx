@@ -141,16 +141,20 @@ export default function Quests() {
   const regularQuest = quests.find(q => !q.is_adaptive) || null;
   const adaptiveQuest = quests.find(q => q.is_adaptive) || null;
 
+  const isPrepQuest = (id) => typeof id === "string" && id.startsWith("prep_");
+
   const handleStart = (quest) => {
     if (quest.status === "completed") return;
     Sounds.questStart();
     if (activeQuest?.id === quest.id) { setTimerOpen(true); return; }
     setActiveQuest(quest);
     setTimerOpen(true);
-    QuestRepo.update(quest.id, { status: "in_progress" });
-    queryClient.setQueryData(questsKey, old =>
-      (old || []).map(q => q.id === quest.id ? { ...q, status: "in_progress" } : q)
-    );
+    if (!isPrepQuest(quest.id)) {
+      QuestRepo.update(quest.id, { status: "in_progress" });
+      queryClient.setQueryData(questsKey, old =>
+        (old || []).map(q => q.id === quest.id ? { ...q, status: "in_progress" } : q)
+      );
+    }
   };
 
   const completeMutation = useMutation({
@@ -187,7 +191,7 @@ export default function Quests() {
   };
 
   const handleTimerClose = () => {
-    if (activeQuest) {
+    if (activeQuest && !isPrepQuest(activeQuest.id)) {
       QuestRepo.update(activeQuest.id, { status: "pending" });
       queryClient.setQueryData(questsKey, old =>
         (old || []).map(q => q.id === activeQuest.id ? { ...q, status: "pending" } : q)
