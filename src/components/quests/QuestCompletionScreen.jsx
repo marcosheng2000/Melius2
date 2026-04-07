@@ -1,63 +1,73 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Zap, Flame, ChevronRight } from "lucide-react";
+import { Zap, Flame, ChevronRight, Star } from "lucide-react";
 import confetti from "canvas-confetti";
 import LevelUpOverlay from "@/components/home/LevelUpOverlay";
 import AchievementToast from "@/components/achievements/AchievementToast";
+import { Sounds } from "@/lib/sounds";
 
-const MESSAGES = [
-  "Gut gemacht.",
-  "Jeden Tag ein Schritt.",
-  "Das zählt.",
+const HERO_MESSAGES = [
+  "Gut gemacht, Held.",
+  "Jeden Tag stärker.",
+  "Das war echter Fortschritt.",
   "Konsistenz schlägt alles.",
-  "Weiter so.",
+  "Du wächst. Jeden Tag.",
   "Stark geblieben.",
+  "Respekt — das zählt.",
 ];
 
 const STREAK_MILESTONES = {
-  3: "3 Tage am Stück 🔥",
-  7: "Eine Woche! Gut gemacht.",
-  14: "2 Wochen Streak.",
-  30: "30 Tage. Echte Disziplin.",
-  100: "100 Tage. Legendär.",
+  3: { msg: "3 Tage am Stück 🔥", color: "text-orange-400" },
+  7: { msg: "Eine Woche Streak!", color: "text-amber-400" },
+  14: { msg: "2 Wochen. Unaufhaltsam.", color: "text-yellow-400" },
+  30: { msg: "30 Tage. Echte Disziplin.", color: "text-violet-400" },
+  100: { msg: "100 Tage. Legendär.", color: "text-rose-400" },
 };
 
-function getStreakMsg(streak) {
+function getStreakMilestone(streak) {
   for (const m of [100, 30, 14, 7, 3]) {
     if (streak >= m) return STREAK_MILESTONES[m];
   }
   return null;
 }
 
+const DIFF_COLORS = {
+  effortless: "#10b981", everyday: "#38bdf8", hard: "#f97316", unbreakable: "#ef4444",
+};
+
 export default function QuestCompletionScreen({
   quest, coinsEarned, xpEarned, streak,
-  newLevel, oldLevel,
-  newAchievements = [],
-  rareBonus,
-  onContinue,
+  newLevel, oldLevel, newAchievements = [], rareBonus, onContinue,
 }) {
   const [phase, setPhase] = useState("glow");
   const [showLevelUp, setShowLevelUp] = useState(false);
   const [achievementQueue, setAchievementQueue] = useState([]);
   const [currentAchievement, setCurrentAchievement] = useState(null);
-  const message = useState(() => MESSAGES[Math.floor(Math.random() * MESSAGES.length)])[0];
-  const streakMsg = getStreakMsg(streak);
+  const message = useState(() => HERO_MESSAGES[Math.floor(Math.random() * HERO_MESSAGES.length)])[0];
+  const streakMilestone = getStreakMilestone(streak);
+  const accentColor = DIFF_COLORS[quest?.difficulty] || "#7c3aed";
 
   useEffect(() => {
-    // Dezente Konfetti-Burst
-    confetti({
-      particleCount: 80,
-      spread: 80,
-      origin: { y: 0.35 },
-      colors: ["#7c3aed", "#6366f1", "#a78bfa", "#fbbf24"],
-      ticks: 180,
+    Sounds.questComplete();
+
+    // Elaborate confetti burst
+    const fire = (pX, pY, angle) => confetti({
+      particleCount: 60,
+      spread: 60,
+      angle,
+      origin: { x: pX, y: pY },
+      colors: [accentColor, "#7c3aed", "#a78bfa", "#fbbf24", "#ffffff"],
+      ticks: 200,
+      gravity: 0.9,
     });
+    fire(0.2, 0.4, 60);
+    setTimeout(() => fire(0.8, 0.4, 120), 150);
+    setTimeout(() => fire(0.5, 0.3, 90), 300);
 
-    const t1 = setTimeout(() => setPhase("rewards"), 350);
-    const t2 = setTimeout(() => setPhase("message"), 1000);
-
+    const t1 = setTimeout(() => setPhase("rewards"), 300);
+    const t2 = setTimeout(() => setPhase("message"), 950);
     if (newLevel && newLevel > (oldLevel || 0)) {
-      const t3 = setTimeout(() => setShowLevelUp(true), 1800);
+      const t3 = setTimeout(() => { setShowLevelUp(true); Sounds.levelUp(); }, 1800);
       return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
     }
     return () => { clearTimeout(t1); clearTimeout(t2); };
@@ -71,10 +81,8 @@ export default function QuestCompletionScreen({
     if (achievementQueue.length > 0 && !currentAchievement && phase === "message") {
       const [next, ...rest] = achievementQueue;
       setCurrentAchievement(next);
-      const t = setTimeout(() => {
-        setCurrentAchievement(null);
-        setAchievementQueue(rest);
-      }, 3000);
+      Sounds.achievement();
+      const t = setTimeout(() => { setCurrentAchievement(null); setAchievementQueue(rest); }, 3000);
       return () => clearTimeout(t);
     }
   }, [achievementQueue, currentAchievement, phase]);
@@ -85,99 +93,109 @@ export default function QuestCompletionScreen({
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background px-6"
       >
-        {/* Check Icon */}
-        <motion.div
-          initial={{ scale: 0.4, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: "spring", damping: 16, stiffness: 220 }}
-          className="w-20 h-20 rounded-full bg-violet-600 flex items-center justify-center mb-6 shadow-lg shadow-violet-900/40"
-        >
-          <span className="text-3xl">✓</span>
-        </motion.div>
+        {/* Ambient glow */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <motion.div
+            initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1.5, opacity: 0.08 }}
+            transition={{ duration: 1.2, ease: "easeOut" }}
+            className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full"
+            style={{ background: accentColor, filter: "blur(60px)" }}
+          />
+        </div>
 
-        <motion.h1
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="text-2xl font-black text-foreground text-center"
-        >
-          Quest erledigt
-        </motion.h1>
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="text-sm text-muted-foreground text-center mt-1.5 mb-7 max-w-[240px]"
-        >
-          {quest?.title}
-        </motion.p>
-
-        {/* Rewards */}
-        <AnimatePresence>
-          {phase !== "glow" && (
+        <div className="relative flex flex-col items-center w-full max-w-sm">
+          {/* Victory icon */}
+          <motion.div
+            initial={{ scale: 0.3, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", damping: 14, stiffness: 200 }}
+            className="relative mb-6"
+          >
+            <div className="w-24 h-24 rounded-full flex items-center justify-center shadow-2xl"
+              style={{ background: `linear-gradient(135deg, ${accentColor}33, ${accentColor}66)`, boxShadow: `0 0 40px ${accentColor}44` }}>
+              <motion.div
+                animate={{ rotate: [0, -5, 5, -5, 0] }}
+                transition={{ delay: 0.5, duration: 0.5 }}
+                className="text-5xl"
+              >⚔️</motion.div>
+            </div>
+            {/* Pulse rings */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ type: "spring", damping: 20 }}
-              className="flex gap-3 mb-6 flex-wrap justify-center"
-            >
-              <RewardChip emoji="🪙" value={`+${coinsEarned}`} label="Coins" delay={0} />
-              <RewardChip icon={<Zap className="w-4 h-4 text-violet-400" />} value={`+${xpEarned}`} label="XP" delay={0.1} />
-              {streak > 1 && (
-                <RewardChip icon={<Flame className="w-4 h-4 text-orange-400" />} value={streak} label="Streak" delay={0.2} />
-              )}
-              {rareBonus && (
-                <motion.div
-                  initial={{ scale: 0 }} animate={{ scale: 1 }}
-                  transition={{ delay: 0.35, type: "spring", damping: 12 }}
-                  className="flex flex-col items-center bg-amber-950/50 border border-amber-700/30 rounded-2xl px-4 py-3"
-                >
-                  <span className="text-lg mb-0.5">{rareBonus.emoji}</span>
-                  <span className="text-sm font-bold text-amber-300">{rareBonus.label}</span>
-                  <span className="text-[10px] text-amber-500">Selten</span>
-                </motion.div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+              initial={{ scale: 0.8, opacity: 0.6 }} animate={{ scale: 1.6, opacity: 0 }}
+              transition={{ duration: 1, repeat: 2, delay: 0.2 }}
+              className="absolute inset-0 rounded-full border-2"
+              style={{ borderColor: accentColor }}
+            />
+          </motion.div>
 
-        {/* Message */}
-        <AnimatePresence>
-          {phase === "message" && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-center mb-8 space-y-2"
-            >
-              <p className="text-lg font-bold text-foreground">{message}</p>
-              {streakMsg && (
-                <p className="text-sm text-violet-400 font-semibold">{streakMsg}</p>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+          {/* Title */}
+          <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
+            className="text-3xl font-black text-foreground text-center">
+            Quest erledigt!
+          </motion.h1>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.28 }}
+            className="text-sm text-muted-foreground text-center mt-2 mb-8 max-w-[260px] leading-relaxed">
+            {quest?.title}
+          </motion.p>
 
-        <motion.button
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7 }}
-          onClick={onContinue}
-          className="flex items-center gap-2 bg-violet-600 hover:bg-violet-500 active:scale-95 text-white font-bold px-8 py-4 rounded-2xl transition-all"
-        >
-          Weiter <ChevronRight className="w-4 h-4" />
-        </motion.button>
+          {/* Rewards */}
+          <AnimatePresence>
+            {phase !== "glow" && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ type: "spring", damping: 18 }}
+                className="flex gap-3 mb-7 flex-wrap justify-center">
+                <RewardChip emoji="🪙" value={`+${coinsEarned}`} label="Coins" delay={0} />
+                <RewardChip icon={<Zap className="w-4 h-4 text-violet-400" />} value={`+${xpEarned}`} label="XP" delay={0.1} />
+                {streak > 0 && (
+                  <RewardChip icon={<Flame className="w-4 h-4 text-orange-400" />} value={streak} label="Streak" delay={0.2} />
+                )}
+                {rareBonus && (
+                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}
+                    transition={{ delay: 0.35, type: "spring", damping: 12 }}
+                    className="flex flex-col items-center bg-amber-950/60 border border-amber-600/30 rounded-2xl px-4 py-3">
+                    <span className="text-xl mb-0.5">{rareBonus.emoji}</span>
+                    <span className="text-sm font-bold text-amber-300">{rareBonus.label}</span>
+                    <span className="text-[10px] text-amber-500/80">Selten</span>
+                  </motion.div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Message */}
+          <AnimatePresence>
+            {phase === "message" && (
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+                className="text-center mb-10 space-y-2">
+                <p className="text-xl font-black text-foreground">{message}</p>
+                {streakMilestone && (
+                  <motion.p initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 }}
+                    className={`text-sm font-bold ${streakMilestone.color}`}>
+                    {streakMilestone.msg}
+                  </motion.p>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <motion.button
+            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.65 }}
+            onClick={onContinue}
+            whileTap={{ scale: 0.95 }}
+            className="flex items-center gap-2 font-black px-10 py-4 rounded-2xl text-white transition-all shadow-xl text-base"
+            style={{ background: `linear-gradient(135deg, ${accentColor}, #7c3aed)`, boxShadow: `0 8px 30px ${accentColor}44` }}
+          >
+            Weiter <ChevronRight className="w-5 h-5" />
+          </motion.button>
+        </div>
       </motion.div>
 
       <AnimatePresence>
-        {showLevelUp && (
-          <LevelUpOverlay newLevel={newLevel} onDone={() => setShowLevelUp(false)} />
-        )}
+        {showLevelUp && <LevelUpOverlay newLevel={newLevel} onDone={() => setShowLevelUp(false)} />}
       </AnimatePresence>
-
       <AnimatePresence>
-        {currentAchievement && (
-          <AchievementToast achievement={currentAchievement} onDone={() => setCurrentAchievement(null)} />
-        )}
+        {currentAchievement && <AchievementToast achievement={currentAchievement} onDone={() => setCurrentAchievement(null)} />}
       </AnimatePresence>
     </>
   );
@@ -186,13 +204,12 @@ export default function QuestCompletionScreen({
 function RewardChip({ emoji, icon, value, label, delay }) {
   return (
     <motion.div
-      initial={{ scale: 0.7, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ delay, type: "spring", damping: 14 }}
-      className="flex flex-col items-center bg-card border border-white/10 rounded-2xl px-5 py-3.5 min-w-[72px]"
+      initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+      transition={{ delay, type: "spring", damping: 13 }}
+      className="flex flex-col items-center bg-card border border-white/10 rounded-2xl px-5 py-4 min-w-[76px]"
     >
-      {emoji ? <span className="text-lg mb-1">{emoji}</span> : <div className="mb-1">{icon}</div>}
-      <span className="text-base font-black text-foreground">{value}</span>
+      {emoji ? <span className="text-xl mb-1">{emoji}</span> : <div className="mb-1">{icon}</div>}
+      <span className="text-lg font-black text-foreground">{value}</span>
       <span className="text-[10px] text-muted-foreground font-medium mt-0.5">{label}</span>
     </motion.div>
   );
