@@ -78,25 +78,27 @@ const ARP = [
   [G3,B3,D4,G4,D4,B3,D4,G3, G4,B3,D4,B4,D4,G4,B3,D4],
 ];
 
-// Lead melody lines (8th notes, 8 steps per bar) — 4 different 4-bar phrases
+// Lead melody lines (8th notes, 8 steps per bar) — tonal C major phrases
+// MELODY_A: "Hero Theme" — stepwise with pentatonic leaps, resolves to C
 const MELODY_A = [
-  [C5,0,E5,0,G5,E5,D5,0],
-  [E5,0,G5,A5,G5,0,E5,C5],
-  [D5,F4,A4,0,C5,0,B4,0],
-  [G5,0,E5,D5,C5,E5,G4,0],
+  [C5, D5, E5,  0,  G5,  E5, D5,  C5],   // bar 1: C scale ascent, resolve
+  [E5,  0, D5, C5,  D5,  E5, G5,   0],   // bar 2: up again, tension on G
+  [G5, E5, D5,  0,  C5,  D5, E5,  D5],   // bar 3: descend, step back up
+  [C5,  0, E5, G5,  E5,  D5, C5,   0],   // bar 4: full resolution to C
 ];
+// MELODY_B: "Triumph Theme" — broader leaps, more energetic
 const MELODY_B = [
-  [E5,G5,A5,0,G5,E5,C5,0],
-  [D5,0,F5,E5,D5,0,C5,A4],
-  [G4,B4,D5,0,E5,D5,B4,0],
-  [C5,0,E5,G5,A5,G5,E5,C5],
+  [G4, C5, E5,  0,  G5,   0, E5,  C5],   // bar 1: C major arpeggio up
+  [D5, E5, G5,  0,  A5,  G5, E5,   0],   // bar 2: climb to A5, resolve G
+  [E5,  0, G5, E5,  D5,  C5, D5,  E5],   // bar 3: stepwise movement
+  [G5, E5, D5, C5,   0,  E5, G4,   0],   // bar 4: cascade down, open end
 ];
-// Harmony (a 3rd below melody_A)
+// Harmony — a diatonic 3rd below MELODY_A (stays in C major)
 const HARMONY_A = [
-  [A4,0,C5,0,E5,C5,B4,0],
-  [C5,0,E5,F5,E5,0,C5,A4],
-  [B4,D4,F4,0,A4,0,G4,0],
-  [E5,0,C5,B4,A4,C5,E4,0],
+  [A4, B4, C5,  0,  E5,  C5, B4,  A4],
+  [C5,  0, B4, A4,  B4,  C5, E5,   0],
+  [E5, C5, B4,  0,  A4,  B4, C5,  B4],
+  [A4,  0, C5, E5,  C5,  B4, A4,   0],
 ];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
