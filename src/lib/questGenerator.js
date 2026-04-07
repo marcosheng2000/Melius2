@@ -115,7 +115,7 @@ export async function generateDailyQuestSet({ user, profile, category }) {
   };
 
   const prompt = `Du bist ein persönlicher Coach in der Melius Self-Improvement App.
-Erstelle heute 2 unterschiedliche Quests für ${userName} in der Kategorie "${category}" (${catContext}).
+Passe 2 der folgenden Templates für ${userName} an. Verwende die Templates als Basis – ändere nur Titel und Beschreibung leicht, um sie persönlicher zu machen.
 
 NUTZERPROFIL:
 - XP: ${totalXp} (Level: ${tier?.label})
@@ -123,14 +123,14 @@ NUTZERPROFIL:
 - Persönliche Ziele: ${profile?.personal_text || "nicht angegeben"}
 - Interessen: ${JSON.stringify(profile?.interests || {})}
 
-ZEITRAHMEN: ${dur.min}–${dur.max} Minuten pro Quest
-
-TEMPLATES ALS INSPIRATION (passe sie auf ${userName} an, sei konkret):
+VERFÜGBARE TEMPLATES (Schwierigkeit: ${difficulty}, ${dur.min}–${dur.max} Min):
 ${templateHints}
 
 REGELN:
-- Quest 1 (regular): Klarer, strukturierter Auftrag. Keine KI-Magie, einfach umsetzbar.
-- Quest 2 (adaptive): Persönlicher, kreativ, an Nutzerziele angepasst. 30% höhere Belohnung.
+- Wähle 2 verschiedene Templates aus der Liste oben
+- Quest 1 (regular): Übernehme das Template weitgehend, passe Titel/Beschreibung minimal an ${userName} an
+- Quest 2 (adaptive): Passe das Template stärker auf die Nutzerziele an, mache es persönlicher. 30% höhere Belohnung.
+- Behalte den Zeitrahmen der Templates bei (duration_minutes)
 - Titel max. 7 Wörter, kein "Quest" im Titel
 - Beschreibung: 1–2 Sätze, konkrete Anleitung
 - coin_reward regular: ${Math.round(dur.coins[0] + (dur.coins[1] - dur.coins[0]) * 0.5)}
@@ -190,7 +190,7 @@ export async function generateAdaptiveQuest({ user, profile, category, difficult
     .join("\n");
 
   const prompt = `Du bist ein persönlicher Coach in der Melius App.
-Erstelle eine neue, andere adaptive Quest für ${_userName} in der Kategorie "${category}" (${catContext}).
+Wähle ein Template aus der Liste und passe es für ${_userName} an. Das Template ist die Basis – nur Titel und Beschreibung leicht personalisieren.
 
 Schwierigkeit: ${difficulty} – ${_tier?.description}
 XP des Nutzers: ${profile?.total_xp || 0} (Level: ${_tier?.label})
@@ -198,10 +198,13 @@ Zeitrahmen: ${_dur.min}–${_dur.max} Minuten
 Nutzerziele: ${profile?.personal_text || "nicht angegeben"}
 Interessen: ${JSON.stringify(profile?.interests || {})}
 
-Template-Ideen (passe an, sei kreativ und persönlich):
+VERFÜGBARE TEMPLATES (Schwierigkeit: ${difficulty}):
 ${templateHints}
 
-WICHTIG: Muss sich von der vorherigen Quest unterscheiden. Konkret, motivierend, umsetzbar.
+REGELN:
+- Wähle ein anderes Template als zuvor (Reroll = neue Quest)
+- Passe Titel und Beschreibung an ${_userName}s Ziele an
+- Behalte den Zeitrahmen des Templates bei
 - coin_reward: ${Math.round(_dur.coins[1] * 1.3)}
 - xp_reward: ${Math.round(_dur.xp[1] * 1.3)}
 
