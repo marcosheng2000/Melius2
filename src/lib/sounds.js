@@ -26,78 +26,93 @@ function beep({ freq = 440, type = "sine", duration = 0.15, volume = 0.3, decay 
   } catch {}
 }
 
-// ── 3-Minute Motivating Music Loop ─────────────────────────────────────────
-// Structure: 3 phases, each ~1 minute, building in intensity.
-// Phase 1 (bars 1-16):  Chill intro — soft pads + arpeggio
-// Phase 2 (bars 17-32): Build-up — stronger bass + melody layer added
-// Phase 3 (bars 33-48): Peak / Drop — full drums, doubled bass, power chords
-// Then loops back to Phase 1 (total ~48 bars @ 128 BPM ≈ 90 sec, 2x = 3 min)
-// We run 2 full loops = exactly ~3 minutes then restart.
+// ── 10-Minute Motivating Music Loop ─────────────────────────────────────────
+// 5 Phases × 32 bars each = 160 bars total
+// @ BPM 112: 1 bar ≈ 2.14s → 160 bars ≈ 342s ≈ 5.7 min
+// We use BPM 100 to get ~3.84s/bar → 160 bars ≈ 614s ≈ 10.2 min ✓
+//
+// Phase 1 (bars  1-32): Gentle intro — soft pads, light arp, minimal kick
+// Phase 2 (bars 33-64): Build — melody enters, quarter-note bass, snare added
+// Phase 3 (bars 65-96): Peak/Drop — 4-on-floor kick, power bass, full drums
+// Phase 4 (bars 97-128): Epic climax — layered melody, extra harmony, fast hats
+// Phase 5 (bars 129-160): Cool-down & outro — strips back to pads + arp, fades gently
+// Then loops back to Phase 1.
 
-let musicInterval = null;
-let masterGain = null;
-let _barIndex = 0;
-let _loopCount = 0;
+const BPM = 100;
+const BEAT = 60 / BPM;      // ~0.6s
+const BAR  = BEAT * 4;       // ~2.4s
+const TOTAL_BARS = 160;      // 160 × 2.4s = 384s ≈ 6.4 min — use BPM 96 for exactly 10 min
 
-const BPM = 112; // slightly slower = more epic feel
-const BEAT = 60 / BPM;
-const BAR = BEAT * 4;
-const TOTAL_BARS = 48; // 48 bars × ~2.14s ≈ 102s per loop, 2 loops ≈ 3.4 min
+// Recalculate with BPM 96 to hit ~10 min:
+// 160 bars × (4 × 60/96)s = 160 × 2.5s = 400s ≈ 6.67 min
+// For 10 min we need 160 bars × BAR = 600s → BAR = 3.75s → BPM = 4×60/3.75 = 64 BPM (too slow)
+// Better: 240 bars × 2.5s = 600s. Use TOTAL_BARS = 240, 48 bars per phase, BPM = 96.
+// Phase durations: 48 bars × 2.5s = 120s = 2 min per phase × 5 phases = 10 min ✓
 
-// ── Scales & Harmony ────────────────────────────────────────────────────────
-// C major scale (C4 octave)
-const C4 = 261.63, D4 = 293.66, E4 = 329.63, F4 = 349.23,
-      G4 = 392.0,  A4 = 440.0,  B4 = 493.88, C5 = 523.25,
-      D5 = 587.33, E5 = 659.25, G5 = 783.99;
+const BPM2  = 96;
+const BEAT2 = 60 / BPM2;    // 0.625s
+const BAR2  = BEAT2 * 4;    // 2.5s
+const BARS_PER_PHASE = 48;
+const TOTAL_BARS2 = BARS_PER_PHASE * 5; // 240 bars = 10 min
 
-// Bass notes (C2 octave)
-const C2 = 65.41, D2 = 73.42, F2 = 87.31, G2 = 98.0, A2 = 110.0;
+// ── Notes ───────────────────────────────────────────────────────────────────
+const C3 = 130.81, D3 = 146.83, E3 = 164.81, F3 = 174.61, G3 = 196.0, A3 = 220.0, B3 = 246.94;
+const C4 = 261.63, D4 = 293.66, E4 = 329.63, F4 = 349.23, G4 = 392.0,  A4 = 440.0,  B4 = 493.88;
+const C5 = 523.25, D5 = 587.33, E5 = 659.25, F5 = 698.46, G5 = 783.99, A5 = 880.0;
+const C2 = 65.41, D2 = 73.42, E2 = 82.41, F2 = 87.31, G2 = 98.0, A2 = 110.0;
 
-// Chord progressions (i=C, ii=Dm, IV=F, V=G) — indices repeat every 4 bars
-const CHORD_PROG = [
+// Chord progression (C - Am - F - G) × 4 = 16 bar cycle, repeats
+const CHORDS = [
   [C4, E4, G4],   // C maj
-  [D4, F4, A4],   // D min
-  [F4, A4, C5],   // F maj
-  [G4, B4, D5],   // G maj
+  [A3, C4, E4],   // A min
+  [F3, A3, C4],   // F maj
+  [G3, B3, D4],   // G maj
+];
+const BASS_ROOT = [C2, A2, F2, G2];
+
+// Arpeggios per chord (16 steps = 16th notes)
+const ARP = [
+  [C4,E4,G4,C5,G4,E4,G4,C4, C5,E4,G4,E5,G4,C5,E4,G4],
+  [A3,C4,E4,A4,E4,C4,E4,A3, A4,C4,E4,C5,E4,A4,C4,E4],
+  [F3,A3,C4,F4,C4,A3,C4,F3, F4,A3,C4,A4,C4,F4,A3,C4],
+  [G3,B3,D4,G4,D4,B3,D4,G3, G4,B3,D4,B4,D4,G4,B3,D4],
 ];
 
-const BASS_PROG = [C2, D2, F2, G2];
-
-// Arpeggio patterns — 16th notes (16 steps per bar)
-const ARP_A = [C4, E4, G4, C5, G4, E4, C5, E4, G4, C4, E4, G4, C5, G4, E4, C4];
-const ARP_B = [D4, F4, A4, D5, A4, F4, D5, F4, A4, D4, F4, A4, D5, A4, F4, D4];
-const ARP_C = [F4, A4, C5, F4, C5, A4, F4, C5, A4, F4, C5, A4, F4, C5, A4, F4];
-const ARP_D = [G4, B4, D5, G4, D5, B4, G4, D5, B4, G4, D5, G5, D5, B4, G4, G4];
-const ARP_PATTERNS = [ARP_A, ARP_B, ARP_C, ARP_D];
-
-// Lead melody — 8 notes per bar, 4 bars long, then repeat
-const MELODY = [
-  // Bar 1
-  [C5, 0, E5, 0, G5, E5, C5, 0],
-  // Bar 2
-  [D5, 0, F4, A4, D5, 0, E5, 0],
-  // Bar 3
-  [E5, G5, E5, C5, G4, 0, A4, C5],
-  // Bar 4
-  [G5, 0, E5, D5, C5, E5, G4, 0],
+// Lead melody lines (8th notes, 8 steps per bar) — 4 different 4-bar phrases
+const MELODY_A = [
+  [C5,0,E5,0,G5,E5,D5,0],
+  [E5,0,G5,A5,G5,0,E5,C5],
+  [D5,F4,A4,0,C5,0,B4,0],
+  [G5,0,E5,D5,C5,E5,G4,0],
+];
+const MELODY_B = [
+  [E5,G5,A5,0,G5,E5,C5,0],
+  [D5,0,F5,E5,D5,0,C5,A4],
+  [G4,B4,D5,0,E5,D5,B4,0],
+  [C5,0,E5,G5,A5,G5,E5,C5],
+];
+// Harmony (a 3rd below melody_A)
+const HARMONY_A = [
+  [A4,0,C5,0,E5,C5,B4,0],
+  [C5,0,E5,F5,E5,0,C5,A4],
+  [B4,D4,F4,0,A4,0,G4,0],
+  [E5,0,C5,B4,A4,C5,E4,0],
 ];
 
-// ── Helper: play a note ──────────────────────────────────────────────────────
-function playNote(freq, type, startTime, duration, volume, dest) {
-  if (!freq || freq === 0) return;
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function playNote(freq, type, t, dur, vol, dest) {
+  if (!freq || vol <= 0) return;
   try {
     const ac = getCtx();
     const osc = ac.createOscillator();
-    const gain = ac.createGain();
+    const g   = ac.createGain();
     osc.type = type;
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.001, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + Math.min(0.02, duration * 0.1));
-    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration * 0.95);
-    osc.connect(gain);
-    gain.connect(dest);
-    osc.start(startTime);
-    osc.stop(startTime + duration + 0.05);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.025, dur * 0.1));
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.92);
+    osc.connect(g); g.connect(dest);
+    osc.start(t); osc.stop(t + dur + 0.05);
   } catch {}
 }
 
@@ -105,187 +120,222 @@ function playKick(t, vol, dest) {
   try {
     const ac = getCtx();
     const osc = ac.createOscillator();
-    const gain = ac.createGain();
+    const g   = ac.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(180, t);
-    osc.frequency.exponentialRampToValueAtTime(35, t + 0.2);
-    gain.gain.setValueAtTime(vol, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-    osc.connect(gain);
-    gain.connect(dest);
-    osc.start(t);
-    osc.stop(t + 0.3);
+    osc.frequency.setValueAtTime(200, t);
+    osc.frequency.exponentialRampToValueAtTime(35, t + 0.22);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    osc.connect(g); g.connect(dest);
+    osc.start(t); osc.stop(t + 0.32);
   } catch {}
 }
 
 function playSnare(t, vol, dest) {
   try {
     const ac = getCtx();
-    const bufSize = Math.floor(ac.sampleRate * 0.12);
-    const buffer = ac.createBuffer(1, bufSize, ac.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 2);
-    const source = ac.createBufferSource();
-    source.buffer = buffer;
-    const filter = ac.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = 2500;
-    filter.Q.value = 0.8;
-    const gain = ac.createGain();
-    gain.gain.value = vol;
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(dest);
-    source.start(t);
+    const sz  = Math.floor(ac.sampleRate * 0.14);
+    const buf = ac.createBuffer(1, sz, ac.sampleRate);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < sz; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/sz, 1.8);
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const flt = ac.createBiquadFilter();
+    flt.type = "bandpass"; flt.frequency.value = 2800; flt.Q.value = 0.7;
+    const g = ac.createGain(); g.gain.value = vol;
+    src.connect(flt); flt.connect(g); g.connect(dest);
+    src.start(t);
   } catch {}
 }
 
 function playHihat(t, vol, dest) {
   try {
     const ac = getCtx();
-    const bufSize = Math.floor(ac.sampleRate * 0.04);
-    const buffer = ac.createBuffer(1, bufSize, ac.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 3);
-    const source = ac.createBufferSource();
-    source.buffer = buffer;
-    const filter = ac.createBiquadFilter();
-    filter.type = "highpass";
-    filter.frequency.value = 8000;
-    const gain = ac.createGain();
-    gain.gain.value = vol;
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(dest);
-    source.start(t);
+    const sz  = Math.floor(ac.sampleRate * 0.035);
+    const buf = ac.createBuffer(1, sz, ac.sampleRate);
+    const d   = buf.getChannelData(0);
+    for (let i = 0; i < sz; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/sz, 4);
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const flt = ac.createBiquadFilter();
+    flt.type = "highpass"; flt.frequency.value = 9000;
+    const g = ac.createGain(); g.gain.value = vol;
+    src.connect(flt); flt.connect(g); g.connect(dest);
+    src.start(t);
   } catch {}
 }
 
-// ── Schedule a single bar ────────────────────────────────────────────────────
+// ── Bar scheduler ─────────────────────────────────────────────────────────
 function scheduleBar(barIdx, barStart, dest) {
-  const phase = barIdx < 16 ? 1 : barIdx < 32 ? 2 : 3;
+  const phase = Math.floor(barIdx / BARS_PER_PHASE) + 1; // 1–5
   const chordIdx = barIdx % 4;
-  const chord = CHORD_PROG[chordIdx];
-  const bassFreq = BASS_PROG[chordIdx];
-  const arpPattern = ARP_PATTERNS[chordIdx];
-  const melodyBar = MELODY[barIdx % 4];
+  const chord    = CHORDS[chordIdx];
+  const bassFreq = BASS_ROOT[chordIdx];
+  const arp      = ARP[chordIdx];
 
-  // ── Chord pad ────────────────────────────────────────────────────────────
-  const padVol = phase === 1 ? 0.04 : phase === 2 ? 0.055 : 0.07;
-  chord.forEach(freq => {
-    playNote(freq, "triangle", barStart, BAR * 0.95, padVol, dest);
-    // Phase 3: add power octave
-    if (phase === 3) {
-      playNote(freq * 2, "triangle", barStart, BAR * 0.95, padVol * 0.4, dest);
-    }
+  // Which melody phrase (changes every 4 bars)
+  const melBar   = barIdx % 4;
+  const melSet   = (Math.floor(barIdx / 4) % 2 === 0) ? MELODY_A : MELODY_B;
+  const mel      = melSet[melBar];
+  const harm     = HARMONY_A[melBar];
+
+  const B = BEAT2;
+
+  // ── Chord pad ─────────────────────────────────────────────────────────────
+  const padTypes = ["triangle","triangle","triangle","sawtooth","sawtooth"];
+  const padVols  = [0.035, 0.05, 0.065, 0.08, 0.04];
+  chord.forEach(f => {
+    playNote(f, padTypes[phase-1], barStart, BAR2 * 0.96, padVols[phase-1], dest);
   });
-
-  // ── Bass line ─────────────────────────────────────────────────────────────
-  // Phase 1: 2 bass notes per bar (half notes)
-  // Phase 2: 4 bass notes (quarter notes)
-  // Phase 3: 8 bass notes (8th notes) + sub-bass octave below
-  if (phase === 1) {
-    playNote(bassFreq, "triangle", barStart, BAR * 0.45, 0.13, dest);
-    playNote(bassFreq, "triangle", barStart + BEAT * 2, BAR * 0.45, 0.13, dest);
-  } else if (phase === 2) {
-    for (let b = 0; b < 4; b++) {
-      playNote(bassFreq, "triangle", barStart + b * BEAT, BEAT * 0.8, 0.18, dest);
-    }
-  } else {
-    // Phase 3: 8th note pumping bass + sub octave
-    for (let b = 0; b < 8; b++) {
-      const vol = b % 2 === 0 ? 0.22 : 0.15;
-      playNote(bassFreq, "sawtooth", barStart + b * (BEAT / 2), BEAT * 0.4, vol, dest);
-      playNote(bassFreq / 2, "sine", barStart + b * (BEAT / 2), BEAT * 0.4, 0.1, dest);
-    }
-  }
-
-  // ── Arpeggio (16th notes) ─────────────────────────────────────────────────
-  const arpVol = phase === 1 ? 0.03 : phase === 2 ? 0.045 : 0.06;
-  const arpType = phase === 3 ? "square" : "triangle";
-  for (let s = 0; s < 16; s++) {
-    const t = barStart + s * (BEAT / 4);
-    playNote(arpPattern[s], arpType, t, BEAT * 0.22, arpVol, dest);
-  }
-
-  // ── Lead melody (Phase 2 & 3 only) ───────────────────────────────────────
-  if (phase >= 2) {
-    const melVol = phase === 2 ? 0.07 : 0.11;
-    melodyBar.forEach((freq, i) => {
-      if (freq === 0) return;
-      const t = barStart + i * (BEAT / 2);
-      playNote(freq, "triangle", t, BEAT * 0.35, melVol, dest);
+  // Phase 4: add octave chord stabs on beat 1 & 3
+  if (phase === 4) {
+    chord.forEach(f => {
+      playNote(f*2, "triangle", barStart,          B*0.3, 0.04, dest);
+      playNote(f*2, "triangle", barStart + B*2,    B*0.3, 0.04, dest);
     });
   }
 
-  // ── Phase 3: extra counter-melody (octave up) ────────────────────────────
-  if (phase === 3) {
-    melodyBar.forEach((freq, i) => {
-      if (freq === 0 || i % 2 !== 0) return;
-      const t = barStart + i * (BEAT / 2);
-      playNote(freq * 2, "sine", t, BEAT * 0.3, 0.04, dest);
+  // ── Bass line ─────────────────────────────────────────────────────────────
+  if (phase === 1) {
+    // Half notes
+    playNote(bassFreq, "triangle", barStart,       B*2*0.9, 0.12, dest);
+    playNote(bassFreq, "triangle", barStart + B*2, B*2*0.9, 0.12, dest);
+  } else if (phase === 2) {
+    // Quarter notes
+    for (let i = 0; i < 4; i++)
+      playNote(bassFreq, "triangle", barStart + i*B, B*0.8, 0.17, dest);
+  } else if (phase === 3) {
+    // 8th notes + sub octave
+    for (let i = 0; i < 8; i++) {
+      const v = i%2===0 ? 0.22 : 0.14;
+      playNote(bassFreq,   "sawtooth", barStart + i*(B/2), B*0.42, v,    dest);
+      playNote(bassFreq/2, "sine",     barStart + i*(B/2), B*0.42, 0.09, dest);
+    }
+  } else if (phase === 4) {
+    // 16th note pumping bass — peak intensity
+    for (let i = 0; i < 16; i++) {
+      const v = i%4===0 ? 0.26 : i%2===0 ? 0.18 : 0.1;
+      playNote(bassFreq,   "sawtooth", barStart + i*(B/4), B*0.22, v,    dest);
+      playNote(bassFreq/2, "sine",     barStart + i*(B/4), B*0.22, 0.1,  dest);
+    }
+  } else {
+    // Phase 5: back to quarter notes, softer
+    for (let i = 0; i < 4; i++)
+      playNote(bassFreq, "triangle", barStart + i*B, B*0.75, 0.1, dest);
+  }
+
+  // ── Arpeggio (16th notes) ─────────────────────────────────────────────────
+  const arpVols  = [0.028, 0.04, 0.055, 0.07, 0.035];
+  const arpTypes = ["triangle","triangle","square","square","triangle"];
+  for (let s = 0; s < 16; s++)
+    playNote(arp[s], arpTypes[phase-1], barStart + s*(B/4), B*0.22, arpVols[phase-1], dest);
+
+  // ── Melody (phase 2+) ─────────────────────────────────────────────────────
+  if (phase >= 2 && phase <= 4) {
+    const melVols = [0,0.07,0.1,0.13,0];
+    mel.forEach((f, i) => {
+      if (!f) return;
+      playNote(f, "triangle", barStart + i*(B/2), B*0.38, melVols[phase-1], dest);
+    });
+  }
+  // Phase 5: melody very soft, fading out
+  if (phase === 5) {
+    mel.forEach((f, i) => {
+      if (!f) return;
+      playNote(f, "triangle", barStart + i*(B/2), B*0.38, 0.04, dest);
+    });
+  }
+
+  // ── Harmony layer (phase 3 & 4) ───────────────────────────────────────────
+  if (phase === 3 || phase === 4) {
+    const hVol = phase === 3 ? 0.05 : 0.08;
+    harm.forEach((f, i) => {
+      if (!f) return;
+      playNote(f, "sine", barStart + i*(B/2), B*0.35, hVol, dest);
+    });
+  }
+
+  // ── Counter melody (phase 4 only — octave up, on even 8th steps) ──────────
+  if (phase === 4) {
+    mel.forEach((f, i) => {
+      if (!f || i%2!==0) return;
+      playNote(f*2, "sine", barStart + i*(B/2), B*0.28, 0.045, dest);
     });
   }
 
   // ── Drums ─────────────────────────────────────────────────────────────────
-  const kickVol = phase === 1 ? 0.25 : phase === 2 ? 0.4 : 0.55;
-  const hatVol  = phase === 1 ? 0.04 : phase === 2 ? 0.06 : 0.08;
-  const snareVol = phase === 1 ? 0 : phase === 2 ? 0.25 : 0.4;
+  const kickVols  = [0.22, 0.35, 0.5,  0.6,  0.2];
+  const snareVols = [0,    0.22, 0.36, 0.45, 0.15];
+  const hatVols   = [0.04, 0.055, 0.07, 0.09, 0.04];
+  const kv = kickVols[phase-1];
+  const sv = snareVols[phase-1];
+  const hv = hatVols[phase-1];
 
-  // Kick: beat 1 always; phase 2+ adds beat 3; phase 3 adds 4-on-the-floor
   if (phase === 1) {
-    playKick(barStart, kickVol, dest);
-    playKick(barStart + BEAT * 2, kickVol * 0.7, dest);
+    playKick(barStart, kv, dest);
+    playKick(barStart + B*2, kv*0.75, dest);
   } else if (phase === 2) {
-    playKick(barStart, kickVol, dest);
-    playKick(barStart + BEAT * 2, kickVol, dest);
-    playSnare(barStart + BEAT, snareVol, dest);
-    playSnare(barStart + BEAT * 3, snareVol, dest);
-  } else {
-    // 4-on-the-floor kick
-    for (let b = 0; b < 4; b++) {
-      playKick(barStart + b * BEAT, kickVol, dest);
+    playKick(barStart, kv, dest);
+    playKick(barStart + B*2, kv, dest);
+    playSnare(barStart + B,   sv, dest);
+    playSnare(barStart + B*3, sv, dest);
+  } else if (phase === 3 || phase === 4) {
+    // 4-on-the-floor
+    for (let i = 0; i < 4; i++) playKick(barStart + i*B, kv, dest);
+    playSnare(barStart + B,   sv, dest);
+    playSnare(barStart + B*3, sv, dest);
+    // Offbeat accent
+    playSnare(barStart + B*1.5, sv*0.4, dest);
+    if (phase === 4) {
+      // Extra kick fills on 8th notes 5 & 7
+      playKick(barStart + B*1.0, kv*0.5, dest);
+      playKick(barStart + B*1.5, kv*0.5, dest);
+      playKick(barStart + B*3.5, kv*0.5, dest);
     }
-    playSnare(barStart + BEAT, snareVol, dest);
-    playSnare(barStart + BEAT * 3, snareVol, dest);
-    // Extra snare hit before beat 3 (offbeat accent)
-    playSnare(barStart + BEAT * 1.5, snareVol * 0.5, dest);
+  } else {
+    // Phase 5: gentle kick on 1 & 3, soft snare
+    playKick(barStart, kv, dest);
+    playKick(barStart + B*2, kv, dest);
+    playSnare(barStart + B,   sv, dest);
+    playSnare(barStart + B*3, sv, dest);
   }
 
-  // Hi-hats: 8th notes always; phase 3 adds 16th hats
-  for (let s = 0; s < 8; s++) {
-    playHihat(barStart + s * (BEAT / 2), hatVol, dest);
-  }
-  if (phase === 3) {
+  // Hi-hats: 8th notes
+  for (let s = 0; s < 8; s++) playHihat(barStart + s*(B/2), hv, dest);
+  // Phase 3+: add 16th hi-hats on offbeats
+  if (phase >= 3) {
     for (let s = 0; s < 16; s++) {
-      if (s % 2 !== 0) playHihat(barStart + s * (BEAT / 4), hatVol * 0.5, dest);
+      if (s%2!==0) playHihat(barStart + s*(B/4), hv*0.45, dest);
     }
+  }
+  // Phase 4: additional 32nd note rush on last beat
+  if (phase === 4) {
+    for (let s = 0; s < 8; s++)
+      playHihat(barStart + B*3 + s*(B/8), hv*0.3, dest);
   }
 }
 
-// ── Music engine ─────────────────────────────────────────────────────────────
+// ── Music engine ──────────────────────────────────────────────────────────
+let musicInterval = null;
+let masterGain    = null;
+let _barIndex     = 0;
+
 function startMusic() {
   if (musicInterval) return;
   try {
     const ac = getCtx();
     masterGain = ac.createGain();
-    masterGain.gain.value = 0.6;
+    masterGain.gain.value = 0.58;
     masterGain.connect(ac.destination);
-
     _barIndex = 0;
-    _loopCount = 0;
 
-    const barMs = BAR * 1000;
+    const barMs = BAR2 * 1000; // ms per bar
 
-    // Schedule first bar immediately
     scheduleBar(_barIndex, ac.currentTime + 0.05, masterGain);
     _barIndex++;
 
     musicInterval = setInterval(() => {
-      if (_barIndex >= TOTAL_BARS) {
-        _barIndex = 0; // loop back to phase 1
-        _loopCount++;
-      }
+      if (_barIndex >= TOTAL_BARS2) _barIndex = 0; // loop back
       const ac2 = getCtx();
       scheduleBar(_barIndex, ac2.currentTime + 0.05, masterGain);
       _barIndex++;
@@ -294,84 +344,50 @@ function startMusic() {
 }
 
 function stopMusic() {
-  if (musicInterval) {
-    clearInterval(musicInterval);
-    musicInterval = null;
-  }
+  if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
   try {
     if (masterGain) {
       const ac = getCtx();
       masterGain.gain.setValueAtTime(masterGain.gain.value, ac.currentTime);
-      masterGain.gain.linearRampToValueAtTime(0, ac.currentTime + 0.8);
+      masterGain.gain.linearRampToValueAtTime(0, ac.currentTime + 1.2);
     }
   } catch {}
   masterGain = null;
-  _barIndex = 0;
-  _loopCount = 0;
+  _barIndex  = 0;
 }
 
 export const Sounds = {
-  // Start a quest — heroic upward arpeggio
   questStart() {
-    [261, 329, 392, 523].forEach((f, i) => {
-      setTimeout(() => beep({ freq: f, type: "triangle", duration: 0.15, volume: 0.25 }), i * 70);
-    });
+    [261, 329, 392, 523].forEach((f, i) =>
+      setTimeout(() => beep({ freq: f, type: "triangle", duration: 0.15, volume: 0.25 }), i * 70));
   },
-
-  // Quest complete — triumphant fanfare
   questComplete() {
-    const melody = [
-      { f: 523, t: 0 },
-      { f: 659, t: 100 },
-      { f: 784, t: 200 },
-      { f: 1047, t: 300, dur: 0.4 },
-    ];
-    melody.forEach(({ f, t, dur = 0.2 }) => {
-      setTimeout(() => beep({ freq: f, type: "triangle", duration: dur, volume: 0.3 }), t);
-    });
+    [{ f:523,t:0 },{ f:659,t:100 },{ f:784,t:200 },{ f:1047,t:300,dur:0.4 }]
+      .forEach(({ f, t, dur=0.2 }) =>
+        setTimeout(() => beep({ freq: f, type: "triangle", duration: dur, volume: 0.3 }), t));
   },
-
-  // Motivation tick — soft ping
   motivationPing() {
     beep({ freq: 880, type: "sine", duration: 0.08, volume: 0.15 });
     setTimeout(() => beep({ freq: 1100, type: "sine", duration: 0.12, volume: 0.12 }), 80);
   },
-
-  // Timer done — energetic burst
   timerDone() {
-    [523, 659, 784, 1047, 1319].forEach((f, i) => {
-      setTimeout(() => beep({ freq: f, type: "square", duration: 0.12, volume: 0.2 }), i * 60);
-    });
+    [523,659,784,1047,1319].forEach((f,i) =>
+      setTimeout(() => beep({ freq: f, type: "square", duration: 0.12, volume: 0.2 }), i*60));
   },
-
-  // Level up — epic ascending gliss
   levelUp() {
-    [261, 330, 392, 494, 523, 659, 784, 1047].forEach((f, i) => {
-      setTimeout(() => beep({ freq: f, type: "triangle", duration: 0.18, volume: 0.28 }), i * 50);
-    });
+    [261,330,392,494,523,659,784,1047].forEach((f,i) =>
+      setTimeout(() => beep({ freq: f, type: "triangle", duration: 0.18, volume: 0.28 }), i*50));
   },
-
-  // Tab switch — subtle click
-  tabClick() {
-    beep({ freq: 660, type: "sine", duration: 0.05, volume: 0.1 });
-  },
-
-  // Reroll — slot-machine spin
+  tabClick() { beep({ freq: 660, type: "sine", duration: 0.05, volume: 0.1 }); },
   reroll() {
-    [440, 550, 440, 660, 550, 880].forEach((f, i) => {
-      setTimeout(() => beep({ freq: f, type: "sawtooth", duration: 0.07, volume: 0.12 }), i * 40);
-    });
+    [440,550,440,660,550,880].forEach((f,i) =>
+      setTimeout(() => beep({ freq: f, type: "sawtooth", duration: 0.07, volume: 0.12 }), i*40));
   },
-
-  // Achievement unlock
   achievement() {
-    [784, 988, 1175, 1568].forEach((f, i) => {
-      setTimeout(() => beep({ freq: f, type: "triangle", duration: 0.2, volume: 0.22 }), i * 80);
-    });
+    [784,988,1175,1568].forEach((f,i) =>
+      setTimeout(() => beep({ freq: f, type: "triangle", duration: 0.2, volume: 0.22 }), i*80));
   },
-
-  // Background music — motivating 3-min loop with 3 build-up phases
   ambientStart: startMusic,
-  ambientStop: stopMusic,
+  ambientStop:  stopMusic,
   get ambientRunning() { return musicInterval !== null; },
 };
