@@ -90,27 +90,7 @@ const AuthenticatedApp = () => {
   );
 };
 
-function AmbientStarter() {
-  useEffect(() => {
-    const start = () => {
-      if (!Sounds.ambientRunning) Sounds.ambientStart();
-      // Remove listeners after first interaction
-      window.removeEventListener("click", start);
-      window.removeEventListener("touchstart", start);
-      window.removeEventListener("keydown", start);
-    };
-    window.addEventListener("click", start, { once: true });
-    window.addEventListener("touchstart", start, { once: true });
-    window.addEventListener("keydown", start, { once: true });
-    return () => {
-      window.removeEventListener("click", start);
-      window.removeEventListener("touchstart", start);
-      window.removeEventListener("keydown", start);
-      Sounds.ambientStop();
-    };
-  }, []);
-  return null;
-}
+function AmbientStarter() { return null; }
 
 function App() {
   return (

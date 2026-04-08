@@ -6,9 +6,11 @@ import { useTheme } from "@/lib/ThemeContext";
 import { motion } from "framer-motion";
 import {
   ArrowLeft, Sun, Moon, Bell, Globe, Shield, FileText,
-  Trash2, LogOut, ChevronRight, Check, User, Clock, Zap
+  Trash2, LogOut, ChevronRight, Check, User, Clock, Zap, Volume2
 } from "lucide-react";
 import { toast } from "sonner";
+import { Sounds } from "@/lib/sounds";
+import { SoundSettings } from "@/lib/soundSettings";
 
 const DIFFICULTY_OPTIONS = ["leicht", "mittel", "schwer"];
 const MINUTES_OPTIONS = [5, 10, 15, 20, 30, 45, 60];
@@ -25,6 +27,7 @@ export default function Settings() {
   const [dailyMinutes, setDailyMinutes] = useState(15);
   const [reminderTime, setReminderTime] = useState("08:00");
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(() => SoundSettings.isEnabled());
 
   useEffect(() => {
     loadData();
@@ -89,6 +92,27 @@ export default function Settings() {
         </div>
       </Section>
 
+      {/* Sound */}
+      <Section title="Sound" icon={Volume2}>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-semibold text-foreground">Sound-Effekte</p>
+            <p className="text-xs text-muted-foreground">Klick- und Feedback-Sounds</p>
+          </div>
+          <button
+            onClick={() => {
+              const next = !soundEnabled;
+              setSoundEnabled(next);
+              SoundSettings.setEnabled(next);
+              if (next) Sounds.toggle();
+            }}
+            className={`w-14 h-7 rounded-full transition-colors relative ${soundEnabled ? "bg-violet-600" : "bg-slate-600"}`}
+          >
+            <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${soundEnabled ? "left-7" : "left-0.5"}`} />
+          </button>
+        </div>
+      </Section>
+
       {/* Erscheinungsbild */}
       <Section title="Erscheinungsbild" icon={Sun}>
         <div className="flex items-center justify-between">
@@ -97,7 +121,7 @@ export default function Settings() {
             <p className="text-xs text-muted-foreground">Aktuell: {theme === "dark" ? "Dark Mode" : "Light Mode"}</p>
           </div>
           <button
-            onClick={toggleTheme}
+            onClick={() => { Sounds.tap(); toggleTheme(); }}
             className={`w-14 h-7 rounded-full transition-colors relative ${theme === "dark" ? "bg-violet-600" : "bg-slate-300"}`}
           >
             <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${theme === "dark" ? "left-7" : "left-0.5"}`} />
@@ -114,7 +138,7 @@ export default function Settings() {
               {DIFFICULTY_OPTIONS.map(d => (
                 <button
                   key={d}
-                  onClick={() => setDifficulty(d)}
+                  onClick={() => { Sounds.tap(); setDifficulty(d); }}
                   className={`flex-1 py-2 rounded-xl text-xs font-bold capitalize transition-all ${
                     difficulty === d ? "bg-violet-600 text-white" : "bg-white/5 border border-white/10 text-muted-foreground"
                   }`}
@@ -130,7 +154,7 @@ export default function Settings() {
               {MINUTES_OPTIONS.map(m => (
                 <button
                   key={m}
-                  onClick={() => setDailyMinutes(m)}
+                  onClick={() => { Sounds.tap(); setDailyMinutes(m); }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     dailyMinutes === m ? "bg-violet-600 text-white" : "bg-white/5 border border-white/10 text-muted-foreground"
                   }`}
@@ -152,7 +176,7 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground">Push-Benachrichtigung für deine Quest</p>
             </div>
             <button
-              onClick={() => setNotificationsEnabled(v => !v)}
+              onClick={() => { Sounds.tap(); setNotificationsEnabled(v => !v); }}
               className={`w-14 h-7 rounded-full transition-colors relative ${notificationsEnabled ? "bg-violet-600" : "bg-slate-600"}`}
             >
               <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${notificationsEnabled ? "left-7" : "left-0.5"}`} />
@@ -165,7 +189,7 @@ export default function Settings() {
                 {REMINDER_OPTIONS.map(t => (
                   <button
                     key={t}
-                    onClick={() => setReminderTime(t)}
+                    onClick={() => { Sounds.tap(); setReminderTime(t); }}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                       reminderTime === t ? "bg-violet-600 text-white" : "bg-white/5 border border-white/10 text-muted-foreground"
                     }`}
@@ -181,7 +205,7 @@ export default function Settings() {
 
       {/* Speichern */}
       <button
-        onClick={handleSave}
+        onClick={() => { Sounds.tap(); handleSave(); }}
         disabled={saving}
         className="w-full py-3.5 rounded-2xl bg-violet-600 text-white font-black text-sm disabled:opacity-50 flex items-center justify-center gap-2"
       >
@@ -211,7 +235,7 @@ export default function Settings() {
       {/* Konto-Aktionen */}
       <div className="space-y-2 pt-2">
         <button
-          onClick={() => base44.auth.logout("/")}
+          onClick={() => { Sounds.tap(); base44.auth.logout("/"); }}
           className="w-full py-3.5 rounded-2xl text-sm font-semibold text-red-400 hover:bg-red-950/30 border border-transparent hover:border-red-900/40 transition-all flex items-center justify-center gap-2"
         >
           <LogOut className="w-4 h-4" /> Abmelden
