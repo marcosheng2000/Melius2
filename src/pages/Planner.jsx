@@ -204,18 +204,6 @@ export default function Planner() {
             </div>
           </div>
 
-          {/* Aktive Vorbereitungspläne */}
-          {activePlans.length > 0 && (
-            <div className="space-y-3">
-              <p className="text-xs font-bold text-violet-400 uppercase tracking-widest flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Aktive Vorbereitungspläne
-              </p>
-              {activePlans.map(plan => (
-                <PrepPlanCard key={plan.id} plan={plan} onUpdate={handleRefresh} />
-              ))}
-            </div>
-          )}
-
           {/* Ausgewählter Tag */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -345,6 +333,26 @@ export default function Planner() {
               <p className="text-xs text-muted-foreground/60 italic text-center py-4">Keine Aktivitäten an diesem Tag</p>
             )}
           </div>
+
+          {/* Aktive Vorbereitungspläne */}
+          {activePlans.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 pt-1">
+                <Sparkles className="w-3.5 h-3.5 text-violet-400" />
+                <p className="text-xs font-bold text-violet-400 uppercase tracking-widest">
+                  Aktive Vorbereitungspläne
+                </p>
+                <span className="ml-auto text-[10px] font-black bg-violet-500/20 text-violet-300 px-2 py-0.5 rounded-full border border-violet-500/30">
+                  {activePlans.length}
+                </span>
+              </div>
+              <div className="bg-violet-950/20 border border-violet-500/25 rounded-2xl p-3 space-y-2.5">
+                {activePlans.map(plan => (
+                  <PrepPlanCard key={plan.id} plan={plan} onUpdate={handleRefresh} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </PullToRefresh>
 
