@@ -12,14 +12,14 @@ import PrepPlanCard from "@/components/planner/PrepPlanCard";
 moment.locale("de");
 
 const GOAL_TYPES = [
-  { key: "pruefung",   label: "Prüfung",    emoji: "📝", color: "text-red-400 bg-red-950/40 border-red-700/40" },
-  { key: "termin",     label: "Termin",     emoji: "📅", color: "text-blue-400 bg-blue-950/40 border-blue-700/40" },
-  { key: "training",   label: "Training",   emoji: "💪", color: "text-orange-400 bg-orange-950/40 border-orange-700/40" },
-  { key: "lernen",     label: "Lernen",     emoji: "📚", color: "text-emerald-400 bg-emerald-950/40 border-emerald-700/40" },
-  { key: "ziel",       label: "Ziel",       emoji: "🎯", color: "text-violet-400 bg-violet-950/40 border-violet-700/40" },
-  { key: "event",      label: "Event",      emoji: "🎉", color: "text-amber-400 bg-amber-950/40 border-amber-700/40" },
-  { key: "erinnerung", label: "Erinnerung", emoji: "🔔", color: "text-sky-400 bg-sky-950/40 border-sky-700/40" },
-  { key: "sonstiges",  label: "Sonstiges",  emoji: "📌", color: "text-slate-400 bg-slate-800/40 border-slate-700/40" },
+  { key: "pruefung",   label: "Prüfung",    emoji: "📝", color: "text-red-400 bg-red-950/40 border-red-700/40",         dotColor: "bg-red-400" },
+  { key: "termin",     label: "Termin",     emoji: "📅", color: "text-blue-400 bg-blue-950/40 border-blue-700/40",       dotColor: "bg-blue-400" },
+  { key: "training",   label: "Training",   emoji: "💪", color: "text-orange-400 bg-orange-950/40 border-orange-700/40", dotColor: "bg-orange-400" },
+  { key: "lernen",     label: "Lernen",     emoji: "📚", color: "text-emerald-400 bg-emerald-950/40 border-emerald-700/40", dotColor: "bg-emerald-400" },
+  { key: "ziel",       label: "Ziel",       emoji: "🎯", color: "text-violet-400 bg-violet-950/40 border-violet-700/40", dotColor: "bg-violet-400" },
+  { key: "event",      label: "Event",      emoji: "🎉", color: "text-amber-400 bg-amber-950/40 border-amber-700/40",   dotColor: "bg-amber-400" },
+  { key: "erinnerung", label: "Erinnerung", emoji: "🔔", color: "text-sky-400 bg-sky-950/40 border-sky-700/40",         dotColor: "bg-sky-400" },
+  { key: "sonstiges",  label: "Sonstiges",  emoji: "📌", color: "text-slate-400 bg-slate-800/40 border-slate-700/40",  dotColor: "bg-slate-400" },
 ];
 
 const PRIORITY_OPTS = [
@@ -176,12 +176,18 @@ export default function Planner() {
                 const hasHigh = dayGoals.some(g => g.priority === "hoch");
                 const dayNum = moment(dateStr).date();
                 const hasCompletedQuest = pastQuests.some(q => q.date === dateStr && q.status === "completed");
-                // Prep-Tage: liegt dieser Tag im Vorbereitungszeitraum eines Plans?
+                // Haupt-Ereignistyp des Tages → Farbe
+                const mainGoalType = dayGoals.length > 0
+                  ? GOAL_TYPES.find(t => t.key === dayGoals[0].type) || GOAL_TYPES[7]
+                  : null;
+                // Prep-Tag: liegt dieser Tag im Vorbereitungszeitraum eines Plans?
                 const prepPlanForDay = prepPlans.find(p =>
                   dateStr >= p.prep_start_date && dateStr <= (p.prep_end_date || p.goal_date)
                 );
-                // Termin-Tag: liegt dieser Tag genau auf dem Zieldatum eines Plans?
-                const isGoalDay = prepPlans.some(p => p.goal_date === dateStr);
+                // Farbe des verknüpften Ereignisses für Prep-Strich
+                const prepEventType = prepPlanForDay
+                  ? GOAL_TYPES.find(t => t.key === prepPlanForDay.goal_type) || GOAL_TYPES[7]
+                  : null;
 
                 return (
                   <button key={dateStr} onClick={() => setSelectedDate(dateStr)}
@@ -194,12 +200,15 @@ export default function Planner() {
                         "hover:bg-white/8 text-foreground"}`}
                   >
                     {dayNum}
-                    {/* Striche unter der Ziffer */}
+                    {/* Markierungen unter der Ziffer */}
                     <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">
                       {hasCompletedQuest && <span className="w-3.5 h-0.5 rounded-full bg-emerald-400" />}
-                      {hasGoal && !hasCompletedQuest && <span className={`w-3.5 h-0.5 rounded-full ${isSelected ? "bg-white" : hasPruefung ? "bg-red-400" : "bg-violet-500"}`} />}
-                      {prepPlanForDay && !isSelected && <span className="w-3.5 h-0.5 rounded-full bg-violet-300/70" />}
-                      {isGoalDay && !isSelected && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
+                      {hasGoal && !isSelected && (
+                        <span className={`w-1.5 h-1.5 rounded-full ${mainGoalType?.dotColor || "bg-violet-400"}`} />
+                      )}
+                      {prepPlanForDay && !isSelected && (
+                        <span className={`w-3.5 h-0.5 rounded-full opacity-80 ${prepEventType?.dotColor || "bg-violet-300"}`} />
+                      )}
                     </div>
                   </button>
                 );
