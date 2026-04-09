@@ -12,6 +12,10 @@
     "category": {
       "type": "string"
     },
+    "template_id": {
+      "type": "string",
+      "description": "ID des verwendeten Templates aus questTemplates.js"
+    },
     "title": {
       "type": "string"
     },
@@ -26,6 +30,10 @@
         "hard",
         "unbreakable"
       ]
+    },
+    "internal_difficulty": {
+      "type": "number",
+      "description": "Interne Schwierigkeit 1\u201310"
     },
     "duration_minutes": {
       "type": "number"
@@ -53,8 +61,39 @@
       ],
       "default": "system"
     },
+    "generation_mode": {
+      "type": "string",
+      "enum": [
+        "openai",
+        "rules"
+      ],
+      "description": "Generierungsmodus: openai (personalisiert) oder rules (regelbasiert)",
+      "default": "rules"
+    },
+    "is_adaptive": {
+      "type": "boolean",
+      "default": false,
+      "description": "true = adaptive Quest (h\u00f6here Belohnung, st\u00e4rker personalisiert)"
+    },
+    "reroll_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Wie oft wurde diese Quest neugew\u00fcrfelt (max 3)"
+    },
+    "feedback": {
+      "type": "string",
+      "enum": [
+        "zu_leicht",
+        "genau_richtig",
+        "zu_schwer",
+        "gefaellt_mir",
+        "gefaellt_mir_nicht"
+      ],
+      "description": "Nutzerfeedback nach Abschluss \u2013 beeinflusst n\u00e4chste Quest-Generierung"
+    },
     "completed_at": {
-      "type": "string"
+      "type": "string",
+      "description": "ISO-Timestamp bei Abschluss"
     }
   },
   "required": [
