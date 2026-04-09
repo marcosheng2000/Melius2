@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { UserProfileRepo, DailyChallengeRepo } from "@/services/db";
+import { UserProfileRepo, DailyChallengeRepo, UserCharacterRepo, WeeklyGoalRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { Flame, Zap, Target, ArrowRight, Swords, ChevronRight, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -69,16 +69,16 @@ export default function Home() {
 
     const [quests, chars] = await Promise.all([
       DailyChallengeRepo.filter({ user_email: u.email, date: today }),
-      base44.entities.UserCharacter.filter({ user_email: u.email }),
+      UserCharacterRepo.filter({ user_email: u.email }),
     ]);
     setTodayQuests(quests);
     setOwnedChars(chars);
 
     const week = getCurrentWeekKey();
-    let wg = await base44.entities.WeeklyGoal.filter({ user_email: u.email, week });
+    let wg = await WeeklyGoalRepo.filter({ user_email: u.email, week });
     if (wg.length === 0 && prof) {
       const goals = generateWeeklyGoals({ user: u, profile: prof, category: prof?.goals?.[0] });
-      const created = await Promise.all(goals.map(g => base44.entities.WeeklyGoal.create(g)));
+      const created = await Promise.all(goals.map(g => WeeklyGoalRepo.create(g)));
       wg = created;
     }
     setWeeklyGoal(wg.find(g => g.status === "active") || wg[0] || null);
@@ -90,7 +90,7 @@ export default function Home() {
     const [profiles, quests, chars] = await Promise.all([
       UserProfileRepo.filter({ created_by: user.email }),
       DailyChallengeRepo.filter({ user_email: user.email, date: today }),
-      base44.entities.UserCharacter.filter({ user_email: user.email }),
+      UserCharacterRepo.filter({ user_email: user.email }),
     ]);
     if (profiles.length > 0) setProfile(profiles[0]);
     setTodayQuests(quests);

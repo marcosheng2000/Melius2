@@ -9,6 +9,8 @@ import {
   SkillProgressRepo,
   UserCharacterRepo,
   QuestRepo,
+  AchievementRepo,
+  WeeklyGoalRepo,
 } from "@/services/db";
 import { base44 } from "@/api/base44Client";
 import { getCharactersForLevel } from "@/lib/characters";
@@ -158,7 +160,7 @@ export async function completeChallenge({ challenge, profile, user, today }) {
     perfectWeek: false,
   };
 
-  const existingAchievements = await base44.entities.Achievement.filter({ user_email: user.email });
+  const existingAchievements = await AchievementRepo.filter({ user_email: user.email });
   const newAchievementDefs = checkNewAchievements(stats, existingAchievements);
 
   let achievementCoins = 0;
@@ -166,7 +168,7 @@ export async function completeChallenge({ challenge, profile, user, today }) {
   const savedAchievements = [];
 
   for (const def of newAchievementDefs) {
-    const saved = await base44.entities.Achievement.create({
+    const saved = await AchievementRepo.create({
       user_email: user.email,
       key: def.key,
       title: def.title,
@@ -193,7 +195,7 @@ export async function completeChallenge({ challenge, profile, user, today }) {
 
   // ── Wochenziel-Fortschritt ─────────────────────────────────────────────
   const week = getCurrentWeekKey();
-  const weeklyGoals = await base44.entities.WeeklyGoal.filter({ user_email: user.email, week });
+  const weeklyGoals = await WeeklyGoalRepo.filter({ user_email: user.email, week });
   for (const goal of weeklyGoals) {
     if (goal.status === "completed") continue;
     let newProgress = goal.progress || 0;
@@ -203,7 +205,7 @@ export async function completeChallenge({ challenge, profile, user, today }) {
     else if (goal.type === "xp") newProgress += xp;
 
     const isComplete = newProgress >= goal.target;
-    await base44.entities.WeeklyGoal.update(goal.id, {
+    await WeeklyGoalRepo.update(goal.id, {
       progress: newProgress,
       status: isComplete ? "completed" : "active",
     });
