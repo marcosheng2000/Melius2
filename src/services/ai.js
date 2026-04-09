@@ -13,7 +13,7 @@
  * ══════════════════════════════════════════════════════════════════════
  */
 
-import { base44 } from "@/api/base44Client";
+import { invoke } from "./functions";
 
 /**
  * Universeller LLM-Aufruf via eigene Backend-Funktion.
@@ -24,11 +24,11 @@ import { base44 } from "@/api/base44Client";
  */
 export async function invokeLLM({ prompt, responseJsonSchema = null }) {
   try {
-    const response = await base44.functions.invoke("aiInvoke", {
+    const result = await invoke("aiInvoke", {
       prompt,
       response_json_schema: responseJsonSchema || undefined,
     });
-    return response.data?.result ?? null;
+    return result?.result ?? null;
   } catch (err) {
     console.warn("[AI] Aufruf fehlgeschlagen, Fallback aktiv:", err?.message);
     return null;

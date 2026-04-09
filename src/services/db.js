@@ -77,10 +77,42 @@ function customRepo(entityName) {
     delete: async (id) => {
       await fetch(`${base}/${id}`, { method: "DELETE", headers: headers() });
     },
-    subscribe: (_cb) => {
-      // TODO (Migration): WebSocket / Supabase Realtime / SSE
-      console.warn(`[DB] subscribe() nicht implementiert für custom provider (${entityName})`);
-      return () => {};
+    subscribe: (cb, intervalMs = 5000) => {
+      // REALTIME – Polling-Fallback für Custom Provider
+      //
+      // MIGRATION → Echte Realtime-Lösung:
+      //
+      //   Option A – Supabase Realtime:
+      //     const channel = supabase.channel('entity')
+      //       .on('postgres_changes', { event: '*', schema: 'public', table: entityName }, cb)
+      //       .subscribe();
+      //     return () => supabase.removeChannel(channel);
+      //
+      //   Option B – WebSocket (eigener Server):
+      //     const ws = new WebSocket(`${WS_BASE_URL}/subscribe/${entityName}`);
+      //     ws.onmessage = (e) => cb(JSON.parse(e.data));
+      //     return () => ws.close();
+      //
+      //   Option C – Server-Sent Events:
+      //     const es = new EventSource(`${API_BASE_URL}/${entityName}/stream`);
+      //     es.onmessage = (e) => cb(JSON.parse(e.data));
+      //     return () => es.close();
+      //
+      // AKTUELL: Polling alle {intervalMs}ms als Fallback
+      let lastData = null;
+      const timer = setInterval(async () => {
+        try {
+          const fresh = await customRepo(entityName).list("-updated_date", 50);
+          const json = JSON.stringify(fresh);
+          if (json !== lastData) {
+            lastData = json;
+            cb({ type: "sync", data: fresh });
+          }
+        } catch (e) {
+          console.warn(`[DB:polling] ${entityName}:`, e.message);
+        }
+      }, intervalMs);
+      return () => clearInterval(timer);
     },
   };
 }
