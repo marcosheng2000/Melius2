@@ -174,9 +174,14 @@ export default function Planner() {
                 const hasGoal = dayGoals.length > 0;
                 const hasPruefung = dayGoals.some(g => g.type === "pruefung");
                 const hasHigh = dayGoals.some(g => g.priority === "hoch");
-                const hasPrepPlan = dayGoals.some(g => g.has_prep_plan);
                 const dayNum = moment(dateStr).date();
                 const hasCompletedQuest = pastQuests.some(q => q.date === dateStr && q.status === "completed");
+                // Prep-Tage: liegt dieser Tag im Vorbereitungszeitraum eines Plans?
+                const prepPlanForDay = prepPlans.find(p =>
+                  dateStr >= p.prep_start_date && dateStr <= (p.prep_end_date || p.goal_date)
+                );
+                // Termin-Tag: liegt dieser Tag genau auf dem Zieldatum eines Plans?
+                const isGoalDay = prepPlans.some(p => p.goal_date === dateStr);
 
                 return (
                   <button key={dateStr} onClick={() => setSelectedDate(dateStr)}
@@ -189,15 +194,13 @@ export default function Planner() {
                         "hover:bg-white/8 text-foreground"}`}
                   >
                     {dayNum}
-                    {/* Dots */}
-                    <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 flex gap-0.5">
-                      {hasCompletedQuest && <span className="w-1 h-1 rounded-full bg-emerald-400" />}
-                      {hasGoal && !hasCompletedQuest && <span className={`w-1 h-1 rounded-full ${isSelected ? "bg-white" : hasPruefung ? "bg-red-400" : hasPrepPlan ? "bg-violet-300" : "bg-violet-500"}`} />}
+                    {/* Striche unter der Ziffer */}
+                    <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">
+                      {hasCompletedQuest && <span className="w-3.5 h-0.5 rounded-full bg-emerald-400" />}
+                      {hasGoal && !hasCompletedQuest && <span className={`w-3.5 h-0.5 rounded-full ${isSelected ? "bg-white" : hasPruefung ? "bg-red-400" : "bg-violet-500"}`} />}
+                      {prepPlanForDay && !isSelected && <span className="w-3.5 h-0.5 rounded-full bg-violet-300/70" />}
+                      {isGoalDay && !isSelected && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
                     </div>
-                    {/* Prep-Plan Indikator */}
-                    {hasPrepPlan && !isPastCell && !isSelected && (
-                      <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-violet-400" />
-                    )}
                   </button>
                 );
               })}
