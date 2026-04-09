@@ -189,27 +189,25 @@ export default function Planner() {
                   ? GOAL_TYPES.find(t => t.key === prepPlanForDay.goal_type) || GOAL_TYPES[7]
                   : null;
 
+                // Hintergrundfarbe für Ereignistage
+                const goalBgClass = mainGoalType && !isSelected && !isTodayCell && !isPastCell
+                  ? mainGoalType.color  // nutzt die bestehende color-Klasse (bg + text + border)
+                  : null;
+
                 return (
                   <button key={dateStr} onClick={() => setSelectedDate(dateStr)}
                     className={`relative aspect-square flex flex-col items-center justify-center rounded-xl transition-all text-sm font-semibold
                       ${isSelected ? "bg-violet-500 text-white shadow-lg shadow-violet-900/40" :
                         isTodayCell ? "bg-violet-500/20 text-violet-300 border border-violet-500/40" :
-                        hasPruefung && !isPastCell ? "bg-red-950/30 text-red-300 border border-red-800/40" :
-                        hasHigh && !isPastCell ? "bg-amber-950/20 text-amber-200 border border-amber-700/30" :
+                        goalBgClass ? `${goalBgClass} border` :
                         isPastCell ? "opacity-40 text-muted-foreground" :
                         "hover:bg-white/8 text-foreground"}`}
                   >
                     {dayNum}
-                    {/* Markierungen unter der Ziffer */}
-                    <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">
-                      {hasCompletedQuest && <span className="w-3.5 h-0.5 rounded-full bg-emerald-400" />}
-                      {hasGoal && !isSelected && (
-                        <span className={`w-1.5 h-1.5 rounded-full ${mainGoalType?.dotColor || "bg-violet-400"}`} />
-                      )}
-                      {prepPlanForDay && !isSelected && (
-                        <span className={`w-3.5 h-0.5 rounded-full opacity-80 ${prepEventType?.dotColor || "bg-violet-300"}`} />
-                      )}
-                    </div>
+                    {/* Vorbereitungs-Strich unten */}
+                    {prepPlanForDay && !isSelected && (
+                      <span className={`absolute bottom-0 left-1 right-1 h-0.5 rounded-full opacity-60 ${prepEventType?.dotColor || "bg-violet-300"}`} />
+                    )}
                   </button>
                 );
               })}
