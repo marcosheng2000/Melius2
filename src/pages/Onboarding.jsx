@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
+import { UserProfileRepo, TransactionRepo } from "@/services/db";
+import { analyzeImprovementDirection } from "@/services/ai";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Dumbbell, Heart, Apple, Moon, BookOpen, GraduationCap, Briefcase,
@@ -233,30 +235,13 @@ export default function Onboarding() {
     setSaving(true);
     const generatedId = data.display_name.toLowerCase().replace(/\s+/g, "") + Math.floor(1000 + Math.random() * 9000);
 
-    // KI-Analyse via externe OpenAI-Funktion (kein Base44-LLM)
+    // KI-Analyse via services/ai.js → OpenAI (niemals Base44-LLM)
     let ai_analysis = null;
     if (data.personal_text?.trim()) {
-      try {
-        const aiRes = await base44.functions.invoke("aiInvoke", {
-          prompt: `Analysiere kurz die persönlichen Ziele und Herausforderungen dieses Nutzers für eine Self-Improvement App.
-Nutzereingabe: "${data.personal_text}"
-Kategorien des Nutzers: ${data.goals.join(", ")}
-
-Antworte auf Deutsch in 2-3 Sätzen: Welche Hauptziele hat der Nutzer? Welche Kategorien sind besonders relevant?`,
-          response_json_schema: {
-            type: "object",
-            properties: {
-              summary: { type: "string" },
-              focus_areas: { type: "array", items: { type: "string" } },
-              motivation_type: { type: "string" }
-            }
-          }
-        });
-        ai_analysis = aiRes?.data?.result || null;
-      } catch { ai_analysis = null; }
+      ai_analysis = await analyzeImprovementDirection(data.personal_text, data.goals);
     }
 
-    await base44.entities.UserProfile.create({
+    await UserProfileRepo.create({
       display_name: data.display_name,
       user_id: generatedId,
       goals: data.goals,
@@ -271,7 +256,7 @@ Antworte auf Deutsch in 2-3 Sätzen: Welche Hauptziele hat der Nutzer? Welche Ka
       level: 1,
       total_xp: 0,
     });
-    await base44.entities.Transaction.create({
+    await TransactionRepo.create({
       user_email: user.email,
       type: "earn",
       amount: 50,
