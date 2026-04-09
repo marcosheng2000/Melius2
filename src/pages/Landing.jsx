@@ -23,9 +23,7 @@ export default function Landing() {
       {/* Header */}
       <header className="px-6 pt-14 flex items-center justify-between max-w-md mx-auto w-full">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-violet-600 flex items-center justify-center">
-            <span className="text-white text-sm font-black">M</span>
-          </div>
+          <span className="text-2xl">🐼</span>
           <span className="font-bold text-foreground text-base tracking-tight">Melius</span>
         </div>
         <button
@@ -46,8 +44,8 @@ export default function Landing() {
           transition={{ duration: 0.5 }}
         >
           <h1 className="text-[2.6rem] font-black text-foreground leading-[1.12] tracking-tight">
-            Jeden Tag<br />
-            <span className="text-violet-400">ein bisschen besser.</span>
+            <span className="text-4xl mr-2">🐼</span> Welcome to<br />
+            <span className="text-violet-400">Melius.</span>
           </h1>
           <p className="text-base text-muted-foreground mt-5 leading-relaxed max-w-xs">
             Du bekommst täglich eine kleine, persönliche Aufgabe. In wenigen Minuten machst du echten Fortschritt.
