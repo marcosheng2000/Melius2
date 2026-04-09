@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { UserProfileRepo, FriendshipRepo, MessageRepo } from "@/services/db";
-import auth from "@/services/auth";
+import { useAuth } from "@/lib/AuthContext";
 import {
   Users, UserPlus, UserCheck, Clock, Send, Search, ArrowLeft,
   Flame, Zap, X, Star, Trophy, Hash
@@ -237,6 +237,7 @@ function FriendProfilePanel({ friend, myProfile, friendships, user, onBack, onCh
 // ─── Main Page ───────────────────────────────────────────────────────────
 export default function Community() {
   const navigate = useNavigate();
+  const { user: authUser } = useAuth();
   const [user, setUser] = useState(null);
   const [myProfile, setMyProfile] = useState(null);
   const [allProfiles, setAllProfiles] = useState([]);
@@ -249,8 +250,9 @@ export default function Community() {
   const [searchId, setSearchId] = useState("");
 
   useEffect(() => {
+    if (!authUser) return;
     (async () => {
-      const u = await auth.me();
+      const u = authUser;
       setUser(u);
       const [profiles, fs, myP] = await Promise.all([
         UserProfileRepo.list("-total_xp", 100),

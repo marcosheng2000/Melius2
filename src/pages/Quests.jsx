@@ -8,7 +8,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Zap, RefreshCw, Sparkles, Calendar, Swords, ChevronRight } from "lucide-react";
 import moment from "moment";
 import "moment/locale/de";
-import auth from "@/services/auth";
+import { useAuth } from "@/lib/AuthContext";
 import { UserProfileRepo, QuestRepo, EventPrepPlanRepo, CalendarGoalRepo } from "@/services/db";
 import { completeChallenge } from "@/lib/rewardHandler";
 import {
@@ -52,6 +52,7 @@ const MAX_REROLLS = 3;
 
 export default function Quests() {
   const queryClient = useQueryClient();
+  const { user: authUser } = useAuth();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [ready, setReady] = useState(false);
@@ -68,10 +69,9 @@ export default function Quests() {
 
   const today = moment().format("YYYY-MM-DD");
 
-  useEffect(() => { init(); }, []);
+  useEffect(() => { if (authUser) init(authUser); }, [authUser]);
 
-  const init = async () => {
-    const u = await auth.me();
+  const init = async (u) => {
     setUser(u);
     const profiles = await UserProfileRepo.filter({ created_by: u.email });
     const prof = profiles[0] || null;

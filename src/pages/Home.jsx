@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { UserProfileRepo, DailyChallengeRepo, UserCharacterRepo, WeeklyGoalRepo, AvatarRepo } from "@/services/db";
-import auth from "@/services/auth";
+import { useAuth } from "@/lib/AuthContext";
 import { Flame, Zap, Target, ArrowRight, Swords, ChevronRight, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import moment from "moment";
@@ -37,6 +37,7 @@ const CAT_EMOJI   = { fitness: "💪", lernen: "📚", produktivitaet: "⚡", ac
 
 export default function Home() {
   const navigate = useNavigate();
+  const { user: authUser } = useAuth();
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [ownedChars, setOwnedChars] = useState([]);
@@ -48,10 +49,9 @@ export default function Home() {
 
   const today = moment().format("YYYY-MM-DD");
 
-  useEffect(() => { init(); }, []);
+  useEffect(() => { if (authUser) init(authUser); }, [authUser]);
 
-  const init = async () => {
-    const u = await auth.me();
+  const init = async (u) => {
     setUser(u);
 
     const profiles = await UserProfileRepo.filter({ created_by: u.email });
@@ -90,9 +90,10 @@ export default function Home() {
   };
 
   const handleRefresh = async () => {
-    if (!user) return;
+    const u = user || authUser;
+    if (!u) return;
     const [profiles, quests, chars] = await Promise.all([
-      UserProfileRepo.filter({ created_by: user.email }),
+      UserProfileRepo.filter({ created_by: u.email }),
       DailyChallengeRepo.filter({ user_email: user.email, date: today }),
       UserCharacterRepo.filter({ user_email: user.email }),
     ]);
