@@ -2,8 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
-import { UserProfileRepo, TransactionRepo } from "@/services/db";
+import { UserProfileRepo, TransactionRepo, AvatarRepo } from "@/services/db";
 import { analyzeImprovementDirection } from "@/services/ai";
+import AvatarCreator from "@/components/avatar/AvatarCreator";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Dumbbell, Heart, Apple, Moon, BookOpen, GraduationCap, Briefcase,
@@ -224,6 +225,20 @@ export default function Onboarding() {
     { content: <StepTime data={data} setData={setData} />, valid: true },
     { content: <StepDifficulty data={data} setData={setData} />, valid: true },
     { content: <StepPersonalGoals data={data} setData={setData} />, valid: true },
+    {
+      content: (
+        <AvatarCreator
+          onComplete={(av) => {
+            setData(d => ({ ...d, _avatar: av }));
+            // Jump directly to finish
+            setSaving(true);
+            handleFinishWithAvatar(av);
+          }}
+        />
+      ),
+      valid: true,
+      isAvatarStep: true,
+    },
   ];
 
   const go = (direction) => {
@@ -231,8 +246,42 @@ export default function Onboarding() {
     setStep(s => s + direction);
   };
 
+  const handleFinishWithAvatar = async (avatarData) => {
+    const generatedId = data.display_name.toLowerCase().replace(/\s+/g, "") + Math.floor(1000 + Math.random() * 9000);
+    let ai_analysis = null;
+    if (data.personal_text?.trim()) {
+      ai_analysis = await analyzeImprovementDirection(data.personal_text, data.goals);
+    }
+    const profile = await UserProfileRepo.create({
+      display_name: data.display_name,
+      user_id: generatedId,
+      goals: data.goals,
+      daily_minutes: data.daily_minutes,
+      difficulty: data.difficulty,
+      personal_text: data.personal_text || "",
+      ai_analysis: ai_analysis || {},
+      onboarding_complete: true,
+      coin_balance: 50,
+      current_streak: 0,
+      best_streak: 0,
+      level: 1,
+      total_xp: 0,
+    });
+    await Promise.all([
+      AvatarRepo.create({ ...avatarData, user_email: user.email, level: 1, total_xp: 0, evolution_stage: 1 }),
+      TransactionRepo.create({ user_email: user.email, type: "earn", amount: 50, reason: "Willkommensbonus" }),
+    ]);
+    navigate(createPageUrl("Home"));
+  };
+
   const handleFinish = async () => {
     setSaving(true);
+    // If last real step → go to avatar step
+    go(1);
+    setSaving(false);
+    return;
+
+    // (unreachable – kept for reference)
     const generatedId = data.display_name.toLowerCase().replace(/\s+/g, "") + Math.floor(1000 + Math.random() * 9000);
 
     // KI-Analyse via services/ai.js → OpenAI (niemals Base44-LLM)
@@ -266,6 +315,7 @@ export default function Onboarding() {
   };
 
   const currentStep = steps[step];
+  const isAvatarStep = steps[step]?.isAvatarStep;
   const isLast = step === steps.length - 1;
 
   return (
@@ -303,20 +353,22 @@ export default function Onboarding() {
 
       {/* Navigation */}
       <div className="px-6 pb-10 max-w-md mx-auto w-full space-y-2.5 shrink-0">
-        <button
-          disabled={!currentStep.valid || saving}
-          onClick={() => isLast ? handleFinish() : go(1)}
-          className="w-full py-4 rounded-2xl text-base font-bold flex items-center justify-center gap-2
-            bg-violet-600 text-white disabled:opacity-40 hover:bg-violet-500 active:scale-[0.98] transition-all"
-        >
-          {saving ? (
-            <><Loader2 className="w-4 h-4 animate-spin" /> Wird eingerichtet…</>
-          ) : isLast ? (
-            <><Flame className="w-4 h-4" /> App starten</>
-          ) : (
-            <>Weiter <ChevronRight className="w-4 h-4" /></>
-          )}
-        </button>
+        {!isAvatarStep && (
+          <button
+            disabled={!currentStep.valid || saving}
+            onClick={() => isLast ? handleFinish() : go(1)}
+            className="w-full py-4 rounded-2xl text-base font-bold flex items-center justify-center gap-2
+              bg-violet-600 text-white disabled:opacity-40 hover:bg-violet-500 active:scale-[0.98] transition-all"
+          >
+            {saving ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> Wird eingerichtet…</>
+            ) : isLast ? (
+              <><Flame className="w-4 h-4" /> App starten</>
+            ) : (
+              <>Weiter <ChevronRight className="w-4 h-4" /></>
+            )}
+          </button>
+        )}
         {step > 0 && (
           <button
             onClick={() => go(-1)}

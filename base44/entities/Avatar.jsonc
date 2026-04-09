@@ -1,0 +1,103 @@
+{
+  "name": "Avatar",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string"
+    },
+    "avatar_name": {
+      "type": "string",
+      "description": "Optionaler Name des Avatars"
+    },
+    "species": {
+      "type": "string",
+      "enum": [
+        "warrior",
+        "mage",
+        "rogue",
+        "ranger",
+        "monk",
+        "scholar"
+      ],
+      "description": "Charakter-Klasse / Wesen"
+    },
+    "skin_color": {
+      "type": "string",
+      "description": "Hautfarbe / Prim\u00e4rfarbe (hex oder key)"
+    },
+    "hair_style": {
+      "type": "string",
+      "description": "Haar / Kopfschmuck-Style-Key"
+    },
+    "outfit": {
+      "type": "string",
+      "description": "Kleidungs-Key"
+    },
+    "accessory": {
+      "type": "string",
+      "description": "Accessoire-Key"
+    },
+    "color_theme": {
+      "type": "string",
+      "description": "Farbpalette-Key"
+    },
+    "vibe": {
+      "type": "string",
+      "enum": [
+        "focused",
+        "chill",
+        "energetic",
+        "mysterious",
+        "balanced"
+      ],
+      "description": "Pers\u00f6nlichkeits-Vibe"
+    },
+    "level": {
+      "type": "number",
+      "default": 1
+    },
+    "total_xp": {
+      "type": "number",
+      "default": 0
+    },
+    "aspect_focus": {
+      "type": "number",
+      "default": 0
+    },
+    "aspect_fitness": {
+      "type": "number",
+      "default": 0
+    },
+    "aspect_discipline": {
+      "type": "number",
+      "default": 0
+    },
+    "aspect_learning": {
+      "type": "number",
+      "default": 0
+    },
+    "aspect_mindfulness": {
+      "type": "number",
+      "default": 0
+    },
+    "aspect_social": {
+      "type": "number",
+      "default": 0
+    },
+    "evolution_stage": {
+      "type": "number",
+      "default": 1,
+      "description": "1=Rookie, 2=Adept, 3=Champion, 4=Legend"
+    },
+    "unlocked_cosmetics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "user_email",
+    "species"
+  ]
+}

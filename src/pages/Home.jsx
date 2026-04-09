@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { UserProfileRepo, DailyChallengeRepo, UserCharacterRepo, WeeklyGoalRepo } from "@/services/db";
+import { UserProfileRepo, DailyChallengeRepo, UserCharacterRepo, WeeklyGoalRepo, AvatarRepo } from "@/services/db";
 import auth from "@/services/auth";
 import { Flame, Zap, Target, ArrowRight, Swords, ChevronRight, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,6 +13,7 @@ import { getCurrentWeekKey, generateWeeklyGoals } from "@/lib/weeklyGoals";
 import { CompanionWidgetConnected } from "@/components/companion/CompanionWidget";
 import { Sounds } from "@/lib/sounds";
 import ProgressWorld from "@/components/home/ProgressWorld";
+import AvatarWidget from "@/components/home/AvatarWidget";
 
 moment.locale("de");
 
@@ -42,6 +43,7 @@ export default function Home() {
   const [todayQuests, setTodayQuests] = useState([]);
   const [weeklyGoal, setWeeklyGoal] = useState(null);
   const [comebackMsg, setComebackMsg] = useState(null);
+  const [myAvatar, setMyAvatar] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const today = moment().format("YYYY-MM-DD");
@@ -67,12 +69,14 @@ export default function Home() {
       if (diff >= 2 && diff <= 14) setComebackMsg(`${diff} Tage Pause – willkommen zurück.`);
     }
 
-    const [quests, chars] = await Promise.all([
+    const [quests, chars, avatars] = await Promise.all([
       DailyChallengeRepo.filter({ user_email: u.email, date: today }),
       UserCharacterRepo.filter({ user_email: u.email }),
+      AvatarRepo.filter({ user_email: u.email }),
     ]);
     setTodayQuests(quests);
     setOwnedChars(chars);
+    setMyAvatar(avatars[0] || null);
 
     const week = getCurrentWeekKey();
     let wg = await WeeklyGoalRepo.filter({ user_email: u.email, week });
@@ -384,6 +388,9 @@ export default function Home() {
             </div>
           )}
         </motion.div>
+
+        {/* ── AVATAR ── */}
+        <AvatarWidget avatar={myAvatar} profile={profile} />
 
         {/* ── PROGRESS WORLD ── */}
         <ProgressWorld

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { UserProfileRepo, FriendshipRepo, MessageRepo } from "@/services/db";
+import auth from "@/services/auth";
 import {
   Users, UserPlus, UserCheck, Clock, Send, Search, ArrowLeft,
   Flame, Zap, X, Star, Trophy, Hash
@@ -37,12 +39,12 @@ function ChatPanel({ chatWith, user, myProfile, onBack }) {
   useEffect(() => {
     // Initial load
     Promise.all([
-      base44.entities.Message.filter({ sender_email: user.email, recipient_email: chatWith.created_by }),
-      base44.entities.Message.filter({ sender_email: chatWith.created_by, recipient_email: user.email }),
+      MessageRepo.filter({ sender_email: user.email, recipient_email: chatWith.created_by }),
+      MessageRepo.filter({ sender_email: chatWith.created_by, recipient_email: user.email }),
     ]).then(([sent, received]) => {
       const all = [...sent, ...received].sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
       setMessages(all);
-      received.filter(m => !m.read).forEach(m => base44.entities.Message.update(m.id, { read: true }));
+      received.filter(m => !m.read).forEach(m => MessageRepo.update(m.id, { read: true }));
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
     });
 
@@ -59,7 +61,7 @@ function ChatPanel({ chatWith, user, myProfile, onBack }) {
             return [...prev, msg].sort((a, b) => new Date(a.created_date) - new Date(b.created_date));
           });
           if (msg.recipient_email === user.email && !msg.read) {
-            base44.entities.Message.update(msg.id, { read: true });
+            MessageRepo.update(msg.id, { read: true });
           }
           setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
         }
@@ -73,7 +75,7 @@ function ChatPanel({ chatWith, user, myProfile, onBack }) {
     if (!newMsg.trim()) return;
     const text = newMsg.trim();
     setNewMsg("");
-    await base44.entities.Message.create({
+    await MessageRepo.create({
       sender_email: user.email,
       sender_name: myProfile?.display_name || user.full_name,
       recipient_email: chatWith.created_by,
@@ -248,12 +250,12 @@ export default function Community() {
 
   useEffect(() => {
     (async () => {
-      const u = await base44.auth.me();
+      const u = await auth.me();
       setUser(u);
       const [profiles, fs, myP] = await Promise.all([
-        base44.entities.UserProfile.list("-total_xp", 100),
-        base44.entities.Friendship.list("-created_date", 200),
-        base44.entities.UserProfile.filter({ created_by: u.email }),
+        UserProfileRepo.list("-total_xp", 100),
+        FriendshipRepo.list("-created_date", 200),
+        UserProfileRepo.filter({ created_by: u.email }),
       ]);
       setAllProfiles(profiles.filter(p => p.created_by !== u.email));
       setMyProfile(myP[0] ?? null);
@@ -288,12 +290,12 @@ export default function Community() {
 
   const sendFriendRequest = async (recipientEmail) => {
     if (friendshipWith(recipientEmail)) return;
-    const f = await base44.entities.Friendship.create({ requester_email: user.email, recipient_email: recipientEmail, status: "pending" });
+    const f = await FriendshipRepo.create({ requester_email: user.email, recipient_email: recipientEmail, status: "pending" });
     setFriendships(prev => [...prev, f]);
   };
 
   const acceptFriendRequest = async (fs) => {
-    const updated = await base44.entities.Friendship.update(fs.id, { status: "accepted" });
+    const updated = await FriendshipRepo.update(fs.id, { status: "accepted" });
     setFriendships(prev => prev.map(f => f.id === fs.id ? updated : f));
   };
 

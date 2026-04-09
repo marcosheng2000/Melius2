@@ -130,3 +130,4 @@ export const QuestRepo              = makeRepo("Quest");
 export const AchievementRepo        = makeRepo("Achievement");
 export const WeeklyGoalRepo         = makeRepo("WeeklyGoal");
 export const EventPrepPlanRepo      = makeRepo("EventPrepPlan");
+export const AvatarRepo             = makeRepo("Avatar");
