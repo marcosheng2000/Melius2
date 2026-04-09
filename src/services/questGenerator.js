@@ -111,6 +111,8 @@ function buildQuestFromTemplate({
     xp_reward:           rewards.xp,
     internal_difficulty: internalDifficulty,
     difficulty:          internalToVisibleDifficulty(internalDifficulty),
+    has_timer:           applied.hasTimer  ?? (template.has_timer  ?? true),
+    quest_type:          applied.questType ?? (template.quest_type ?? "timer"),
     status:              "pending",
     source:              generationMode === "openai" ? "ai" : "system",
     generation_mode:     generationMode,
@@ -235,19 +237,19 @@ export async function rerollAdaptiveQuest({ user, profile, category, currentTemp
 
 function _staticFallback(user, category, today, isAdaptive, rerollCount = 0) {
   const fallbacks = {
-    fitness:        ["10 Liegestütze jetzt", "Steh auf, mach 10 Liegestütze. Kein Aufwärmen nötig."],
-    lernen:         ["10 Minuten fokussiert lesen", "Buch oder Artikel – 10 Minuten ohne Unterbrechung."],
-    achtsamkeit:    ["Box Breathing – 5 Zyklen", "Atme 4s ein, 4 halten, 4 aus, 4 halten. 5 Zyklen."],
-    produktivitaet: ["3 Aufgaben von der Liste", "Öffne deine To-Do-Liste und erledige 3 Aufgaben vollständig."],
-    disziplin:      ["Handy 30 Minuten weglegen", "Handy in anderen Raum für 30 Minuten. Kein Nachschauen."],
-    soziales:       ["Schreibe jemandem eine Nachricht", "Schreibe einer Person die du schätzt eine ehrliche Nachricht."],
-    ernaehrung:     ["2 Gläser Wasser trinken", "Trink jetzt sofort 2 große Gläser Wasser."],
-    schule:         ["20 Minuten Hausaufgaben", "Setz dich hin und arbeite 20 Minuten konzentriert."],
-    kochen:         ["Gesunde Mahlzeit zubereiten", "Koch dir heute etwas Gesundes. Keine Fertigprodukte."],
-    kreativitaet:   ["5 Ideen aufschreiben", "Schreib 5 kreative Ideen auf – kein Filtern."],
-    schlaf:         ["Abendroutine 15 Minuten", "Handy weg, Zimmer abdunkeln, 15 Min Abendroutine."],
+    fitness:        ["10 Liegestütze jetzt", "Steh auf, mach 10 Liegestütze. Kein Aufwärmen nötig.", false, "opportunity"],
+    lernen:         ["10 Minuten fokussiert lesen", "Buch oder Artikel – 10 Minuten ohne Unterbrechung.", true, "timer"],
+    achtsamkeit:    ["Box Breathing – 5 Zyklen", "Atme 4s ein, 4 halten, 4 aus, 4 halten. 5 Zyklen.", true, "timer"],
+    produktivitaet: ["3 Aufgaben von der Liste", "Öffne deine To-Do-Liste und erledige 3 Aufgaben vollständig.", false, "daily"],
+    disziplin:      ["Handy 30 Minuten weglegen", "Handy in anderen Raum für 30 Minuten. Kein Nachschauen.", false, "daily"],
+    soziales:       ["Schreibe jemandem eine Nachricht", "Schreibe einer Person die du schätzt eine ehrliche Nachricht.", false, "opportunity"],
+    ernaehrung:     ["2 Gläser Wasser trinken", "Trink heute mindestens 2 große Gläser Wasser.", false, "daily"],
+    schule:         ["20 Minuten Hausaufgaben", "Setz dich hin und arbeite 20 Minuten konzentriert.", true, "timer"],
+    kochen:         ["Gesunde Mahlzeit zubereiten", "Koch dir heute etwas Gesundes. Keine Fertigprodukte.", false, "daily"],
+    kreativitaet:   ["5 Ideen aufschreiben", "Schreib 5 kreative Ideen auf – kein Filtern.", false, "opportunity"],
+    schlaf:         ["Abendroutine heute", "Handy weg, Zimmer abdunkeln – bewusste Abendroutine.", false, "daily"],
   };
-  const [title, description] = fallbacks[category] || ["Fokus-Session", "Widme dich konzentriert deiner Aufgabe."];
+  const [title, description, hasTimer, questType] = fallbacks[category] || ["Fokus-Session", "Widme dich konzentriert deiner Aufgabe.", true, "timer"];
 
   return {
     user_email:          user.email,
@@ -261,6 +263,8 @@ function _staticFallback(user, category, today, isAdaptive, rerollCount = 0) {
     xp_reward:           25,
     internal_difficulty: 3,
     difficulty:          "everyday",
+    has_timer:           hasTimer,
+    quest_type:          questType,
     status:              "pending",
     source:              "system",
     generation_mode:     "rules",

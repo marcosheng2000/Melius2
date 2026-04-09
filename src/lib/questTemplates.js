@@ -1,23 +1,13 @@
 /**
- * MELIUS – STRUKTURIERTER QUEST-TEMPLATE-POOL
+ * MELIUS – QUEST-TEMPLATE-POOL
  * ═══════════════════════════════════════════════════════════════════════
  *
- * Jedes Template hat:
- *   id                – eindeutiger Schlüssel
- *   category          – Kategorie
- *   title_template    – Titel mit {count} oder {minutes} Platzhalter
- *   description_template – Beschreibung mit Platzhalter
- *   tags              – für spätere Filterung / Personalisierung
- *   difficulty_min    – minimale interne Schwierigkeit (1–10)
- *   difficulty_max    – maximale interne Schwierigkeit (1–10)
- *   variable_type     – "count" | "minutes" | "pages" | "glasses" | "tasks" | "none"
- *   variable_ranges   – { internalDiff: [min, max] } für Variablenwerte
- *   reward_base_min   – minimale Coin-Belohnung
- *   reward_base_max   – maximale Coin-Belohnung
- *   suggested_tools   – optionale Hilfsmittel
- *   contraindications – schließt Template aus wenn Nutzer-Tag matcht
- *
- * MIGRATION: Dieser Pool kann in eine Datenbank ausgelagert werden.
+ * Felder pro Template:
+ *   has_timer   – true = fokussierte Timer-Session, false = Gelegenheits-/Tages-Quest
+ *   quest_type  – "timer" | "opportunity" | "daily"
+ *     · timer       = jetzt starten, Countdown läuft
+ *     · opportunity = bei nächster Gelegenheit erledigen (Treppe, Kompliment, …)
+ *     · daily       = im Laufe des Tages erledigen (Wasser, kein Zucker, …)
  * ═══════════════════════════════════════════════════════════════════════
  */
 
@@ -34,6 +24,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[5,8], 2:[8,12], 3:[12,15], 4:[15,20], 5:[20,25], 6:[25,35], 7:[35,50] },
     reward_base_min: 250, reward_base_max: 700,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: [],
     contraindications: ["verletzung_schulter", "verletzung_handgelenk"],
   },
@@ -47,6 +39,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[10,15], 2:[15,20], 3:[20,30], 4:[30,40], 5:[40,50], 6:[50,70], 7:[70,100] },
     reward_base_min: 200, reward_base_max: 650,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: [],
     contraindications: ["verletzung_knie"],
   },
@@ -60,6 +54,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 1:[5,8], 2:[8,12], 3:[12,20], 4:[20,30], 5:[30,45] },
     reward_base_min: 200, reward_base_max: 600,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: [],
   },
@@ -73,6 +69,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 4:[10,12], 5:[12,15], 6:[15,20], 7:[20,25], 8:[25,35], 9:[35,45] },
     reward_base_min: 600, reward_base_max: 1200,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: ["herz_probleme"],
   },
@@ -86,6 +84,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 3:[10,15], 4:[15,20], 5:[20,25], 6:[25,30], 7:[30,40], 8:[40,50], 9:[50,60], 10:[60,75] },
     reward_base_min: 500, reward_base_max: 1500,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: ["Nike Run", "Strava"],
     contraindications: ["verletzung_knie", "verletzung_fuss"],
   },
@@ -99,6 +99,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[20,30], 2:[30,45], 3:[45,60], 4:[60,90], 5:[90,120], 6:[120,180] },
     reward_base_min: 200, reward_base_max: 700,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: ["verletzung_ruecken"],
   },
@@ -112,7 +114,39 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 1:[5,8], 2:[8,12], 3:[12,15], 4:[15,20], 5:[20,30] },
     reward_base_min: 250, reward_base_max: 600,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: ["YouTube", "Headspace"],
+    contraindications: [],
+  },
+  {
+    id: "fitness_treppe",
+    category: "fitness",
+    title_template: "Nimm heute bei jeder Gelegenheit die Treppe",
+    description_template: "Kein Aufzug, keine Rolltreppe – nimm heute jedes Mal die Treppe. Kleine Gewohnheit, große Wirkung.",
+    tags: ["alltagsbewegung", "gewohnheit", "leicht"],
+    difficulty_min: 1, difficulty_max: 3,
+    variable_type: "none",
+    variable_ranges: {},
+    reward_base_min: 150, reward_base_max: 400,
+    has_timer: false,
+    quest_type: "daily",
+    suggested_tools: [],
+    contraindications: ["verletzung_knie"],
+  },
+  {
+    id: "fitness_mobility",
+    category: "fitness",
+    title_template: "{minutes} Minuten Mobility-Routine",
+    description_template: "{minutes} Minuten: Hüftkreisen, Schultermobilisation, Wirbelsäulenrotation. Fließend, keine Hektik.",
+    tags: ["mobilitaet", "entspannung", "gelenke"],
+    difficulty_min: 1, difficulty_max: 4,
+    variable_type: "minutes",
+    variable_ranges: { 1:[5,8], 2:[8,12], 3:[12,15], 4:[15,20] },
+    reward_base_min: 200, reward_base_max: 550,
+    has_timer: true,
+    quest_type: "timer",
+    suggested_tools: [],
     contraindications: [],
   },
 
@@ -127,6 +161,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 1:[5,8], 2:[8,12], 3:[12,15], 4:[15,20], 5:[20,25], 6:[25,30], 7:[30,40], 8:[40,60] },
     reward_base_min: 250, reward_base_max: 900,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: ["Kindle", "Libby"],
     contraindications: [],
   },
@@ -140,6 +176,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[3,5], 2:[5,8], 3:[8,12], 4:[12,18], 5:[18,25] },
     reward_base_min: 200, reward_base_max: 550,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: ["Duolingo", "Anki"],
     contraindications: [],
   },
@@ -153,6 +191,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 2:[1,1], 3:[1,2], 4:[2,2], 5:[2,3], 6:[3,4], 7:[4,5] },
     reward_base_min: 350, reward_base_max: 900,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: ["Coursera", "Udemy", "Khan Academy"],
     contraindications: [],
   },
@@ -166,6 +206,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[5,8], 2:[8,12], 3:[12,15], 4:[15,20], 5:[20,30], 6:[30,50] },
     reward_base_min: 200, reward_base_max: 700,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: ["Anki", "Quizlet"],
     contraindications: [],
   },
@@ -179,6 +221,23 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 5:[25,30], 6:[30,40], 7:[40,50], 8:[50,60], 9:[60,75], 10:[75,90] },
     reward_base_min: 700, reward_base_max: 1500,
+    has_timer: true,
+    quest_type: "timer",
+    suggested_tools: [],
+    contraindications: [],
+  },
+  {
+    id: "lernen_buch_kapitel",
+    category: "lernen",
+    title_template: "Lies heute {count} Kapitel in deinem Buch",
+    description_template: "Schnapp dir dein Buch und lies {count} Kapitel – wann immer du heute Zeit findest.",
+    tags: ["lesen", "gewohnheit"],
+    difficulty_min: 1, difficulty_max: 4,
+    variable_type: "count",
+    variable_ranges: { 1:[1,1], 2:[1,2], 3:[2,3], 4:[3,5] },
+    reward_base_min: 200, reward_base_max: 600,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
@@ -194,6 +253,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[3,5], 2:[5,7], 3:[7,10], 4:[10,15] },
     reward_base_min: 200, reward_base_max: 450,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: [],
   },
@@ -207,6 +268,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 2:[5,7], 3:[7,10], 4:[10,12], 5:[12,15], 6:[15,20], 7:[20,25] },
     reward_base_min: 300, reward_base_max: 800,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: ["Headspace", "Calm", "YouTube"],
     contraindications: [],
   },
@@ -220,6 +283,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 2:[5,7], 3:[7,10], 4:[10,12], 5:[12,15], 6:[15,20], 7:[20,30] },
     reward_base_min: 300, reward_base_max: 800,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: [],
   },
@@ -233,6 +298,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[3,3], 2:[3,5], 3:[5,10] },
     reward_base_min: 150, reward_base_max: 400,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
@@ -246,6 +313,23 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 1:[5,10], 2:[10,15], 3:[15,20], 4:[20,30], 5:[30,60] },
     reward_base_min: 200, reward_base_max: 600,
+    has_timer: true,
+    quest_type: "timer",
+    suggested_tools: [],
+    contraindications: [],
+  },
+  {
+    id: "achtsamkeit_momente_beobachten",
+    category: "achtsamkeit",
+    title_template: "Beobachte heute bewusst {count} Momente",
+    description_template: "Halte im Laufe des Tages inne und beobachte {count} Momente bewusst – ohne Handy, ohne Ablenkung.",
+    tags: ["achtsamkeit", "alltag", "präsenz"],
+    difficulty_min: 1, difficulty_max: 3,
+    variable_type: "count",
+    variable_ranges: { 1:[2,3], 2:[3,5], 3:[5,8] },
+    reward_base_min: 150, reward_base_max: 350,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
@@ -261,6 +345,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 3:[15,20], 4:[20,25], 5:[25,30], 6:[30,40], 7:[40,50], 8:[50,60], 9:[60,90] },
     reward_base_min: 400, reward_base_max: 1200,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: [],
   },
@@ -274,6 +360,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "tasks",
     variable_ranges: { 1:[1,2], 2:[2,3], 3:[3,4], 4:[4,5], 5:[5,7], 6:[7,10] },
     reward_base_min: 300, reward_base_max: 800,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: ["Notion", "Todoist", "Papier"],
     contraindications: [],
   },
@@ -287,6 +375,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 4:[2,2], 5:[2,3], 6:[3,3], 7:[3,4], 8:[4,4], 9:[4,6] },
     reward_base_min: 500, reward_base_max: 1300,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: ["Pomofocus", "Forest App"],
     contraindications: [],
   },
@@ -300,6 +390,38 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 2:[10,12], 3:[12,15], 4:[15,20], 5:[20,25], 6:[25,30] },
     reward_base_min: 350, reward_base_max: 750,
+    has_timer: true,
+    quest_type: "timer",
+    suggested_tools: [],
+    contraindications: [],
+  },
+  {
+    id: "produktivitaet_plan_morgen",
+    category: "produktivitaet",
+    title_template: "Schreibe heute {count} Prioritäten für morgen auf",
+    description_template: "Bevor der Tag endet: schreibe {count} konkrete Dinge auf, die morgen wirklich wichtig sind.",
+    tags: ["planung", "organisation", "abend"],
+    difficulty_min: 1, difficulty_max: 3,
+    variable_type: "count",
+    variable_ranges: { 1:[1,2], 2:[2,3], 3:[3,5] },
+    reward_base_min: 200, reward_base_max: 450,
+    has_timer: false,
+    quest_type: "daily",
+    suggested_tools: [],
+    contraindications: [],
+  },
+  {
+    id: "produktivitaet_schreibtisch",
+    category: "produktivitaet",
+    title_template: "Räume deinen Arbeitsplatz auf",
+    description_template: "Räume heute deinen Schreibtisch oder Arbeitsbereich auf. Ordnung schafft Klarheit im Kopf.",
+    tags: ["organisation", "umgebung", "focus"],
+    difficulty_min: 1, difficulty_max: 3,
+    variable_type: "none",
+    variable_ranges: {},
+    reward_base_min: 200, reward_base_max: 500,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: [],
     contraindications: [],
   },
@@ -315,6 +437,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[1,1], 2:[1,2], 3:[2,3], 4:[3,5] },
     reward_base_min: 200, reward_base_max: 550,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: [],
     contraindications: [],
   },
@@ -328,6 +452,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 2:[1,1], 3:[1,1], 4:[1,2], 5:[2,3] },
     reward_base_min: 300, reward_base_max: 700,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
@@ -341,6 +467,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[1,2], 2:[2,3], 3:[3,5] },
     reward_base_min: 150, reward_base_max: 400,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: [],
     contraindications: [],
   },
@@ -356,6 +484,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[20,30], 2:[30,45], 3:[45,60], 4:[60,90], 5:[90,120], 6:[120,180] },
     reward_base_min: 300, reward_base_max: 800,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: ["herzprobleme"],
   },
@@ -369,19 +499,38 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 1:[30,45], 2:[45,60], 3:[60,90], 4:[90,120], 5:[120,180], 6:[180,240] },
     reward_base_min: 250, reward_base_max: 700,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
   {
     id: "disziplin_social_detox",
     category: "disziplin",
-    title_template: "Social Media {minutes} Minuten Pause",
-    description_template: "Schließe alle Social-Media-Apps für {minutes} Minuten. Kein öffnen, kein 'nur kurz checken'.",
+    title_template: "Social Media heute auf {minutes} Minuten begrenzen",
+    description_template: "Maximal {minutes} Minuten Social Media für heute. Wenn das Limit erreicht ist: App zu.",
     tags: ["social_media", "willenskraft"],
     difficulty_min: 2, difficulty_max: 7,
     variable_type: "minutes",
-    variable_ranges: { 2:[60,90], 3:[90,120], 4:[120,180], 5:[180,240], 6:[240,360], 7:[360,480] },
+    variable_ranges: { 2:[60,60], 3:[45,60], 4:[30,45], 5:[20,30], 6:[10,20], 7:[5,10] },
     reward_base_min: 300, reward_base_max: 900,
+    has_timer: false,
+    quest_type: "daily",
+    suggested_tools: [],
+    contraindications: [],
+  },
+  {
+    id: "disziplin_frueh_aufstehen",
+    category: "disziplin",
+    title_template: "Steh heute ohne Snooze auf",
+    description_template: "Alarm klingelt – aufstehen, kein Snooze, kein nochmal hinlegen. Der erste Sieg des Tages.",
+    tags: ["morgenroutine", "willenskraft", "gewohnheit"],
+    difficulty_min: 2, difficulty_max: 5,
+    variable_type: "none",
+    variable_ranges: {},
+    reward_base_min: 250, reward_base_max: 600,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: [],
     contraindications: [],
   },
@@ -397,6 +546,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "glasses",
     variable_ranges: { 1:[2,3], 2:[4,5], 3:[6,7], 4:[8,10] },
     reward_base_min: 150, reward_base_max: 450,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
@@ -410,19 +561,38 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[1,1], 2:[2,2], 3:[3,3], 4:[3,5] },
     reward_base_min: 200, reward_base_max: 500,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
   {
     id: "ernaehrung_kein_zucker",
     category: "ernaehrung",
-    title_template: "Keine Süßigkeiten für {minutes} Stunden",
-    description_template: "Die nächsten {minutes} Stunden kein Zucker, keine Süßigkeiten, keine gesüßten Getränke.",
+    title_template: "Keine Süßigkeiten heute",
+    description_template: "Heute kein Zucker, keine Süßigkeiten, keine gesüßten Getränke. Wenn Hunger kommt: Obst stattdessen.",
     tags: ["zucker", "willenskraft", "ernaehrung"],
     difficulty_min: 2, difficulty_max: 7,
-    variable_type: "minutes",
-    variable_ranges: { 2:[4,6], 3:[6,8], 4:[8,12], 5:[12,16], 6:[16,20], 7:[20,24] },
+    variable_type: "none",
+    variable_ranges: {},
     reward_base_min: 300, reward_base_max: 900,
+    has_timer: false,
+    quest_type: "daily",
+    suggested_tools: [],
+    contraindications: [],
+  },
+  {
+    id: "ernaehrung_gemuese",
+    category: "ernaehrung",
+    title_template: "Iss heute {count} Portionen Gemüse",
+    description_template: "{count} echte Gemüse-Portionen heute. Beilage zählt, Chips nicht.",
+    tags: ["ernaehrung", "gesundheit", "gewohnheit"],
+    difficulty_min: 1, difficulty_max: 3,
+    variable_type: "count",
+    variable_ranges: { 1:[2,2], 2:[3,3], 3:[4,5] },
+    reward_base_min: 200, reward_base_max: 450,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
@@ -438,6 +608,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 1:[15,20], 2:[20,25], 3:[25,30], 4:[30,40], 5:[40,50], 6:[50,60] },
     reward_base_min: 300, reward_base_max: 800,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: [],
   },
@@ -451,6 +623,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[10,15], 2:[15,20], 3:[20,30], 4:[30,40], 5:[40,60], 6:[60,100] },
     reward_base_min: 250, reward_base_max: 800,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: ["Anki", "Quizlet"],
     contraindications: [],
   },
@@ -464,6 +638,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 2:[15,20], 3:[20,25], 4:[25,30], 5:[30,40], 6:[40,50], 7:[50,60] },
     reward_base_min: 300, reward_base_max: 850,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: [],
   },
@@ -479,6 +655,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "none",
     variable_ranges: {},
     reward_base_min: 400, reward_base_max: 900,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: ["YouTube", "Chefkoch"],
     contraindications: [],
   },
@@ -492,6 +670,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 4:[2,2], 5:[3,3], 6:[4,4], 7:[5,5], 8:[5,7], 9:[7,7] },
     reward_base_min: 500, reward_base_max: 1200,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
@@ -507,6 +687,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "count",
     variable_ranges: { 1:[3,5], 2:[5,8], 3:[8,12], 4:[12,20] },
     reward_base_min: 200, reward_base_max: 500,
+    has_timer: false,
+    quest_type: "opportunity",
     suggested_tools: [],
     contraindications: [],
   },
@@ -520,6 +702,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 2:[5,8], 3:[8,12], 4:[12,15], 5:[15,20], 6:[20,30], 7:[30,45] },
     reward_base_min: 300, reward_base_max: 800,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: [],
     contraindications: [],
   },
@@ -533,6 +717,8 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 2:[10,12], 3:[12,15], 4:[15,20], 5:[20,25], 6:[25,35], 7:[35,45] },
     reward_base_min: 300, reward_base_max: 900,
+    has_timer: true,
+    quest_type: "timer",
     suggested_tools: ["GarageBand", "BandLab"],
     contraindications: [],
   },
@@ -548,37 +734,34 @@ export const QUEST_TEMPLATES = [
     variable_type: "minutes",
     variable_ranges: { 2:[10,15], 3:[15,20], 4:[20,30], 5:[30,45], 6:[45,60] },
     reward_base_min: 300, reward_base_max: 700,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
   {
     id: "schlaf_bildschirm_pause",
     category: "schlaf",
-    title_template: "Bildschirm-Pause {minutes} Minuten vor dem Schlafen",
+    title_template: "Bildschirm-Pause vor dem Schlafen",
     description_template: "Lege alle Bildschirme {minutes} Minuten vor dem Schlafen weg. Lies ein Buch oder meditiere stattdessen.",
     tags: ["schlaf", "digital_detox"],
     difficulty_min: 2, difficulty_max: 6,
     variable_type: "minutes",
     variable_ranges: { 2:[30,40], 3:[40,50], 4:[50,60], 5:[60,75], 6:[75,90] },
     reward_base_min: 300, reward_base_max: 700,
+    has_timer: false,
+    quest_type: "daily",
     suggested_tools: [],
     contraindications: [],
   },
 ];
 
-/**
- * Alle Templates für eine Kategorie zurückgeben.
- */
+/** Alle Templates für eine Kategorie */
 export function getTemplatesByCategory(category) {
   return QUEST_TEMPLATES.filter(t => t.category === category);
 }
 
-/**
- * Templates für Kategorie + interne Schwierigkeit filtern.
- * @param {string} category
- * @param {number} internalDifficulty – 1 bis 10
- * @returns {object[]}
- */
+/** Templates für Kategorie + interne Schwierigkeit */
 export function getTemplatesForDifficulty(category, internalDifficulty) {
   return QUEST_TEMPLATES.filter(
     t => t.category === category
@@ -589,17 +772,20 @@ export function getTemplatesForDifficulty(category, internalDifficulty) {
 
 /**
  * Variablen in ein Template einsetzen.
- * @param {object} template
- * @param {number} internalDifficulty
- * @returns {{ title: string, description: string, value: number, type: string }}
+ * Gibt auch has_timer und quest_type zurück.
  */
 export function applyTemplateVariables(template, internalDifficulty) {
+  const hasTimer  = template.has_timer  ?? true;
+  const questType = template.quest_type ?? "timer";
+
   if (template.variable_type === "none") {
     return {
       title: template.title_template,
       description: template.description_template,
       value: 0,
       type: "none",
+      hasTimer,
+      questType,
     };
   }
 
@@ -613,5 +799,7 @@ export function applyTemplateVariables(template, internalDifficulty) {
     description: template.description_template.replace(/\{count\}|\{minutes\}|\{pages\}|\{glasses\}|\{tasks\}/g, String(value)),
     value,
     type: template.variable_type,
+    hasTimer,
+    questType,
   };
 }

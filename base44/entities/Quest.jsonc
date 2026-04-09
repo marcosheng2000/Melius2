@@ -14,7 +14,7 @@
     },
     "template_id": {
       "type": "string",
-      "description": "ID des verwendeten Templates aus questTemplates.js"
+      "description": "ID des verwendeten Templates"
     },
     "title": {
       "type": "string"
@@ -44,6 +44,21 @@
     "xp_reward": {
       "type": "number"
     },
+    "has_timer": {
+      "type": "boolean",
+      "default": true,
+      "description": "true = fokussierte Timer-Session, false = Gelegenheits-/Tages-Quest"
+    },
+    "quest_type": {
+      "type": "string",
+      "enum": [
+        "timer",
+        "opportunity",
+        "daily"
+      ],
+      "default": "timer",
+      "description": "timer = Countdown, opportunity = bei n\u00e4chster Gelegenheit, daily = im Laufe des Tages"
+    },
     "status": {
       "type": "string",
       "enum": [
@@ -67,18 +82,15 @@
         "openai",
         "rules"
       ],
-      "description": "Generierungsmodus: openai (personalisiert) oder rules (regelbasiert)",
       "default": "rules"
     },
     "is_adaptive": {
       "type": "boolean",
-      "default": false,
-      "description": "true = adaptive Quest (h\u00f6here Belohnung, st\u00e4rker personalisiert)"
+      "default": false
     },
     "reroll_count": {
       "type": "number",
-      "default": 0,
-      "description": "Wie oft wurde diese Quest neugew\u00fcrfelt (max 3)"
+      "default": 0
     },
     "feedback": {
       "type": "string",
@@ -88,12 +100,15 @@
         "zu_schwer",
         "gefaellt_mir",
         "gefaellt_mir_nicht"
-      ],
-      "description": "Nutzerfeedback nach Abschluss \u2013 beeinflusst n\u00e4chste Quest-Generierung"
+      ]
     },
     "completed_at": {
       "type": "string",
       "description": "ISO-Timestamp bei Abschluss"
+    },
+    "started_at": {
+      "type": "string",
+      "description": "ISO-Timestamp bei Start (nur Timer-Quests)"
     }
   },
   "required": [
