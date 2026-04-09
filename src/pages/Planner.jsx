@@ -180,14 +180,13 @@ export default function Planner() {
                 const mainGoalType = dayGoals.length > 0
                   ? GOAL_TYPES.find(t => t.key === dayGoals[0].type) || GOAL_TYPES[7]
                   : null;
-                // Prep-Tag: liegt dieser Tag im Vorbereitungszeitraum eines Plans?
-                const prepPlanForDay = prepPlans.find(p =>
+                // Alle Prep-Pläne die diesen Tag abdecken
+                const prepPlansForDay = prepPlans.filter(p =>
                   dateStr >= p.prep_start_date && dateStr <= (p.prep_end_date || p.goal_date)
                 );
-                // Farbe des verknüpften Ereignisses für Prep-Strich
-                const prepEventType = prepPlanForDay
-                  ? GOAL_TYPES.find(t => t.key === prepPlanForDay.goal_type) || GOAL_TYPES[7]
-                  : null;
+                const prepEventTypes = prepPlansForDay.map(
+                  p => GOAL_TYPES.find(t => t.key === p.goal_type) || GOAL_TYPES[7]
+                );
 
                 // Hintergrundfarbe für Ereignistage
                 const goalBgClass = mainGoalType && !isSelected && !isTodayCell && !isPastCell
@@ -204,9 +203,13 @@ export default function Planner() {
                         "hover:bg-white/8 text-foreground"}`}
                   >
                     {dayNum}
-                    {/* Vorbereitungs-Strich unten */}
-                    {prepPlanForDay && !isSelected && (
-                      <span className={`absolute bottom-0 left-1 right-1 h-0.5 rounded-full opacity-60 ${prepEventType?.dotColor || "bg-violet-300"}`} />
+                    {/* Vorbereitungs-Striche unten (ein Strich pro Plan) */}
+                    {prepPlansForDay.length > 0 && !isSelected && (
+                      <div className="absolute bottom-0 left-1 right-1 flex gap-px overflow-hidden">
+                        {prepEventTypes.map((et, i) => (
+                          <span key={i} className={`flex-1 h-0.5 rounded-full opacity-70 ${et?.dotColor || "bg-violet-300"}`} />
+                        ))}
+                      </div>
                     )}
                   </button>
                 );
