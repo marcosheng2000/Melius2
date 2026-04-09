@@ -233,11 +233,11 @@ export default function Onboarding() {
     setSaving(true);
     const generatedId = data.display_name.toLowerCase().replace(/\s+/g, "") + Math.floor(1000 + Math.random() * 9000);
 
-    // KI-Analyse der Nutzereingabe (einmalig beim Onboarding)
+    // KI-Analyse via externe OpenAI-Funktion (kein Base44-LLM)
     let ai_analysis = null;
     if (data.personal_text?.trim()) {
       try {
-        ai_analysis = await base44.integrations.Core.InvokeLLM({
+        const aiRes = await base44.functions.invoke("aiInvoke", {
           prompt: `Analysiere kurz die persönlichen Ziele und Herausforderungen dieses Nutzers für eine Self-Improvement App.
 Nutzereingabe: "${data.personal_text}"
 Kategorien des Nutzers: ${data.goals.join(", ")}
@@ -252,6 +252,7 @@ Antworte auf Deutsch in 2-3 Sätzen: Welche Hauptziele hat der Nutzer? Welche Ka
             }
           }
         });
+        ai_analysis = aiRes?.data?.result || null;
       } catch { ai_analysis = null; }
     }
 

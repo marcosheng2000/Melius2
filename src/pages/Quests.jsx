@@ -138,8 +138,9 @@ export default function Quests() {
     setRerolling(false);
   };
 
-  const regularQuest = quests.find(q => !q.is_adaptive) || null;
+  // Adaptive Quest ist die HERO-Quest (oben, prominent)
   const adaptiveQuest = quests.find(q => q.is_adaptive) || null;
+  const regularQuest = quests.find(q => !q.is_adaptive) || null;
 
   const isPrepQuest = (id) => typeof id === "string" && id.startsWith("prep_");
 
@@ -303,28 +304,28 @@ export default function Quests() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.08 }}
               className="space-y-4">
 
-              {/* HERO: Reguläre Quest */}
-              {regularQuest && (
+              {/* HERO: Adaptive Quest (KI-personalisiert, oben prominent) */}
+              {adaptiveQuest && (
                 <HeroQuestCard
-                  quest={regularQuest}
-                  tierStyle={tierStyle}
+                  quest={adaptiveQuest}
+                  tierStyle={TIER_STYLES[adaptiveQuest.difficulty] || tierStyle}
                   currentTier={currentTier}
-                  isActive={activeQuest?.id === regularQuest.id}
+                  isActive={activeQuest?.id === adaptiveQuest.id}
                   onStart={handleStart}
                   onReroll={handleReroll}
                   rerolling={rerolling}
                   rerollsLeft={MAX_REROLLS - rerollsToday}
+                  isAdaptive
                 />
               )}
 
-              {/* Secondary: Adaptive Quest */}
-              {adaptiveQuest && (
+              {/* Secondary: Reguläre Quest */}
+              {regularQuest && (
                 <SmallQuestCard
-                  quest={adaptiveQuest}
-                  tierStyle={TIER_STYLES[adaptiveQuest.difficulty] || tierStyle}
-                  isActive={activeQuest?.id === adaptiveQuest.id}
+                  quest={regularQuest}
+                  tierStyle={TIER_STYLES[regularQuest.difficulty] || tierStyle}
+                  isActive={activeQuest?.id === regularQuest.id}
                   onStart={handleStart}
-                  isAdaptive
                 />
               )}
 
@@ -418,7 +419,7 @@ export default function Quests() {
 
 // ─── HERO QUEST CARD ────────────────────────────────────────────────────────
 
-function HeroQuestCard({ quest, tierStyle, currentTier, isActive, onStart, onReroll, rerolling, rerollsLeft }) {
+function HeroQuestCard({ quest, tierStyle, currentTier, isActive, onStart, onReroll, rerolling, rerollsLeft, isAdaptive = false }) {
   const isCompleted = quest.status === "completed";
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
@@ -451,7 +452,11 @@ function HeroQuestCard({ quest, tierStyle, currentTier, isActive, onStart, onRer
 
         {/* Title */}
         <div>
-          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-1.5">Hauptquest</p>
+          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-1.5">
+            {isAdaptive ? (
+              <span className="flex items-center gap-1"><Sparkles className="w-3 h-3 text-violet-400" /> KI-Quest heute</span>
+            ) : "Hauptquest"}
+          </p>
           <h2 className={`text-2xl font-black text-foreground leading-tight ${isCompleted ? "line-through opacity-50" : ""}`}>
             {quest.title}
           </h2>
