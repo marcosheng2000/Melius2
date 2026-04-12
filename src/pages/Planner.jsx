@@ -176,39 +176,39 @@ export default function Planner() {
                 const hasHigh = dayGoals.some(g => g.priority === "hoch");
                 const dayNum = moment(dateStr).date();
                 const hasCompletedQuest = pastQuests.some(q => q.date === dateStr && q.status === "completed");
-                // Haupt-Ereignistyp des Tages → Farbe
-                const mainGoalType = dayGoals.length > 0
-                  ? GOAL_TYPES.find(t => t.key === dayGoals[0].type) || GOAL_TYPES[7]
-                  : null;
                 // Alle Prep-Pläne die diesen Tag abdecken
                 const prepPlansForDay = prepPlans.filter(p =>
                   dateStr >= p.prep_start_date && dateStr <= (p.prep_end_date || p.goal_date)
                 );
-                const prepEventTypes = prepPlansForDay.map(
-                  p => GOAL_TYPES.find(t => t.key === p.goal_type) || GOAL_TYPES[7]
+                // Farbpunkte: ein Punkt pro Termin (max 4), jeweils eigene Farbe
+                const goalDots = dayGoals.slice(0, 4).map(g =>
+                  GOAL_TYPES.find(t => t.key === g.type) || GOAL_TYPES[7]
                 );
-
-                // Hintergrundfarbe für Ereignistage
-                const goalBgClass = mainGoalType && !isSelected && !isTodayCell && !isPastCell
-                  ? mainGoalType.color  // nutzt die bestehende color-Klasse (bg + text + border)
-                  : null;
 
                 return (
                   <button key={dateStr} onClick={() => setSelectedDate(dateStr)}
                     className={`relative aspect-square flex flex-col items-center justify-center rounded-xl transition-all text-sm font-semibold
                       ${isSelected ? "bg-violet-500 text-white shadow-lg shadow-violet-900/40" :
                         isTodayCell ? "bg-violet-500/20 text-violet-300 border border-violet-500/40" :
-                        goalBgClass ? `${goalBgClass} border` :
                         isPastCell ? "opacity-40 text-muted-foreground" :
                         "hover:bg-white/8 text-foreground"}`}
                   >
                     {dayNum}
-                    {/* Vorbereitungs-Striche unten (ein Strich pro Plan) */}
-                    {prepPlansForDay.length > 0 && !isSelected && (
-                      <div className="absolute bottom-0 left-1 right-1 flex gap-px overflow-hidden">
-                        {prepEventTypes.map((et, i) => (
-                          <span key={i} className={`flex-1 h-0.5 rounded-full opacity-70 ${et?.dotColor || "bg-violet-300"}`} />
+                    {/* Farbpunkte: ein Punkt pro Termin */}
+                    {goalDots.length > 0 && !isSelected && (
+                      <div className="absolute bottom-1 left-0 right-0 flex justify-center gap-px">
+                        {goalDots.map((dot, i) => (
+                          <span key={i} className={`w-1 h-1 rounded-full ${dot.dotColor}`} />
                         ))}
+                      </div>
+                    )}
+                    {/* Vorbereitungs-Striche (nur wenn keine Termin-Dots) */}
+                    {prepPlansForDay.length > 0 && goalDots.length === 0 && !isSelected && (
+                      <div className="absolute bottom-0 left-1 right-1 flex gap-px overflow-hidden">
+                        {prepPlansForDay.map((p, i) => {
+                          const et = GOAL_TYPES.find(t => t.key === p.goal_type) || GOAL_TYPES[7];
+                          return <span key={i} className={`flex-1 h-0.5 rounded-full opacity-70 ${et.dotColor}`} />;
+                        })}
                       </div>
                     )}
                   </button>
