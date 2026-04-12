@@ -2,6 +2,17 @@
 module.exports = {
     darkMode: ["class"],
     content: ["./index.html", "./src/**/*.{ts,tsx,js,jsx}"],
+  safelist: [
+    // Calendar goal type colors
+    "text-red-400", "bg-red-950/40", "border-red-700/40", "bg-red-400",
+    "text-blue-400", "bg-blue-950/40", "border-blue-700/40", "bg-blue-400",
+    "text-orange-400", "bg-orange-950/40", "border-orange-700/40", "bg-orange-400",
+    "text-emerald-400", "bg-emerald-950/40", "border-emerald-700/40", "bg-emerald-400",
+    "text-violet-400", "bg-violet-950/40", "border-violet-700/40", "bg-violet-400",
+    "text-amber-400", "bg-amber-950/40", "border-amber-700/40", "bg-amber-400",
+    "text-sky-400", "bg-sky-950/40", "border-sky-700/40", "bg-sky-400",
+    "text-slate-400", "bg-slate-800/40", "border-slate-700/40", "bg-slate-400",
+  ],
   theme: {
   	extend: {
   		borderRadius: {

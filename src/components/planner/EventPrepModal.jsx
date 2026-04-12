@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles, Calendar, Clock, ChevronDown, ChevronUp, CheckCircle2, AlertCircle, Zap, Loader2 } from "lucide-react";
 import moment from "moment";
-import { base44 } from "@/api/base44Client";
+import { invokeLLM } from "@/services/ai";
 import { CalendarGoalRepo, EventPrepPlanRepo } from "@/services/db";
 import { toast } from "sonner";
 
@@ -93,7 +93,7 @@ Antworte auf Deutsch, kurz und motivierend.`;
         }
       };
 
-      const res = await base44.integrations.Core.InvokeLLM({ prompt, response_json_schema: schema });
+      const res = await invokeLLM({ prompt, responseJsonSchema: schema });
       setAiResult(res);
       setPrepDays(Math.min(res.suggested_prep_days || suggestedDays, daysUntil - 1));
       setIntensity(res.intensity_recommendation || "moderat");
