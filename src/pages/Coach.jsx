@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
@@ -57,7 +56,6 @@ export default function Coach() {
     setUserReady(true);
   };
 
-  // React Query for quests
   const { data: todayQuests = [], isLoading } = useQuery({
     queryKey: QUESTS_KEY,
     queryFn: () => DailyChallengeRepo.filter({ user_email: user.email, date: today }, "-created_date", 20),
@@ -111,7 +109,6 @@ export default function Coach() {
     },
     onSuccess: ({ updatedProfile, coinsEarned, levelRewards, newLevel }) => {
       setProfile(updatedProfile);
-      // Update coin_reward with actual earned amount
       queryClient.setQueryData(QUESTS_KEY, old =>
         (old || []).map(c => c.id === activeChallenge?.id ? { ...c, status: "completed", coin_reward: coinsEarned } : c)
       );

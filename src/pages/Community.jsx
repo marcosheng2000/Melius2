@@ -37,7 +37,6 @@ function ChatPanel({ chatWith, user, myProfile, onBack }) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
-    // Initial load
     Promise.all([
       MessageRepo.filter({ sender_email: user.email, recipient_email: chatWith.created_by }),
       MessageRepo.filter({ sender_email: chatWith.created_by, recipient_email: user.email }),
@@ -48,7 +47,6 @@ function ChatPanel({ chatWith, user, myProfile, onBack }) {
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
     });
 
-    // Real-time subscription
     const unsubscribe = base44.entities.Message.subscribe((event) => {
       if (event.type === "create") {
         const msg = event.data;
@@ -82,7 +80,6 @@ function ChatPanel({ chatWith, user, myProfile, onBack }) {
       content: text,
       read: false,
     });
-    // Subscription handles adding the message to state
   };
 
   return (
@@ -111,7 +108,7 @@ function ChatPanel({ chatWith, user, myProfile, onBack }) {
           const isMine = msg.sender_email === user.email;
           return (
             <div key={msg.id} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[78%] px-3 py-2 rounded-2xl text-sm ${
+              <div className={`max-w-[78%] px-3 py-2 rounded-2xl text-sm break-words whitespace-pre-wrap ${
                 isMine ? "bg-violet-500 text-white rounded-br-sm" : "bg-card border border-white/10 text-foreground rounded-bl-sm"
               }`}>
                 <p>{msg.content}</p>
@@ -427,7 +424,7 @@ export default function Community() {
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-[12px] text-violet-400 font-semibold">Lv. {p.level || 1}</span>
                         <span className="flex items-center gap-0.5 text-[12px] text-orange-400 font-semibold">
-                        <Flame className="w-2.5 h-2.5" />{p.current_streak || 0}
+                          <Flame className="w-2.5 h-2.5" />{p.current_streak || 0}
                         </span>
                         {p.user_id && <span className="text-[12px] text-muted-foreground">#{p.user_id}</span>}
                       </div>
