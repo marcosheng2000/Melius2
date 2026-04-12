@@ -17,7 +17,7 @@ import {
   getDifficultyForXp,
   DIFFICULTY_TIERS,
 } from "@/lib/questGenerator";
-import QuestTimerModal from "@/components/quests/QuestTimerModal";
+
 import QuestCompletionScreen from "@/components/quests/QuestCompletionScreen";
 import PullToRefresh from "@/components/ui/PullToRefresh";
 import { Sounds } from "@/lib/sounds";
@@ -58,7 +58,7 @@ export default function Quests() {
   const [ready, setReady] = useState(false);
   const [activeCategory, setActiveCategory] = useState(null);
   const [activeQuest, setActiveQuest] = useState(null);
-  const [timerOpen, setTimerOpen] = useState(false);
+  const [recentQuests, setRecentQuests] = useState([]);
   const [generatingSet, setGeneratingSet] = useState(false);
   const [rerolling, setRerolling] = useState(false);
   const [rerollsToday, setRerollsToday] = useState(0);
@@ -88,6 +88,10 @@ export default function Quests() {
     const calGoals = await CalendarGoalRepo.filter({ user_email: u.email, date: today });
     setTodayCalendarGoals(calGoals);
 
+    // Letzte abgeschlossene Quests für Feedback-basierte Schwierigkeit
+    const recent = await QuestRepo.filter({ user_email: u.email, status: "completed" }, "-completed_at", 30);
+    setRecentQuests(recent);
+
     const firstGoal = prof?.goals?.[0] || "fitness";
     setActiveCategory(firstGoal);
     setReady(true);
@@ -112,7 +116,8 @@ export default function Quests() {
     setGeneratingSet(true);
     const existing = await QuestRepo.filter({ user_email: user.email, date: today, category: activeCategory });
     await Promise.all(existing.filter(q => q.status !== "completed").map(q => QuestRepo.delete(q.id)));
-    const generated = await generateDailyQuestSet({ user, profile, category: activeCategory });
+    const catRecent = recentQuests.filter(q => q.category === activeCategory);
+    const generated = await generateDailyQuestSet({ user, profile, category: activeCategory, recentQuests: catRecent });
     await Promise.all(generated.map(q => QuestRepo.create(q)));
     queryClient.invalidateQueries({ queryKey: questsKey });
     setGeneratingSet(false);
@@ -146,16 +151,7 @@ export default function Quests() {
 
   const handleStart = (quest) => {
     if (quest.status === "completed") return;
-    Sounds.questStart();
-    if (activeQuest?.id === quest.id) { setTimerOpen(true); return; }
-    setActiveQuest(quest);
-    setTimerOpen(true);
-    if (!isPrepQuest(quest.id)) {
-      QuestRepo.update(quest.id, { status: "in_progress" });
-      queryClient.setQueryData(questsKey, old =>
-        (old || []).map(q => q.id === quest.id ? { ...q, status: "in_progress" } : q)
-      );
-    }
+    handleDirectComplete(quest);
   };
 
   const completeMutation = useMutation({
@@ -185,13 +181,7 @@ export default function Quests() {
     },
   });
 
-  const handleTimerComplete = () => {
-    if (!activeQuest) return;
-    completeMutation.mutate({ quest: activeQuest });
-    setTimerOpen(false);
-  };
-
-  // Direct complete for non-timer quests
+  // Direct complete for all quests (no timer)
   const handleDirectComplete = (quest) => {
     if (quest.status === "completed") return;
     Sounds.questComplete?.() || Sounds.levelUp?.();
@@ -199,15 +189,10 @@ export default function Quests() {
     completeMutation.mutate({ quest });
   };
 
-  const handleTimerClose = () => {
-    if (activeQuest && !isPrepQuest(activeQuest.id)) {
-      QuestRepo.update(activeQuest.id, { status: "pending" });
-      queryClient.setQueryData(questsKey, old =>
-        (old || []).map(q => q.id === activeQuest.id ? { ...q, status: "pending" } : q)
-      );
-    }
-    setActiveQuest(null);
-    setTimerOpen(false);
+  const handleFeedback = async (feedbackKey) => {
+    if (!activeQuest?.id || isPrepQuest(activeQuest.id)) return;
+    await QuestRepo.update(activeQuest.id, { feedback: feedbackKey });
+    setRecentQuests(prev => prev.map(q => q.id === activeQuest.id ? { ...q, feedback: feedbackKey } : q));
   };
 
   const totalXp = profile?.total_xp || 0;
@@ -382,32 +367,6 @@ export default function Quests() {
         </div>
       </PullToRefresh>
 
-      {/* Floating Active Banner */}
-      <AnimatePresence>
-        {activeQuest && !timerOpen && !completionData && (
-          <motion.div
-            initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
-            className="fixed bottom-[calc(100px+env(safe-area-inset-bottom,0px))] left-0 right-0 z-40 flex justify-center px-4 pointer-events-none"
-          >
-            <button onClick={() => setTimerOpen(true)}
-              className="pointer-events-auto flex items-center gap-3 bg-violet-600 hover:bg-violet-500 text-white px-5 py-3 rounded-2xl shadow-xl shadow-violet-900/50 transition-all active:scale-95">
-              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-              <div className="text-left">
-                <p className="text-xs font-black leading-none">{activeQuest.title}</p>
-                <p className="text-[10px] text-violet-200 mt-0.5">Quest läuft – tippen</p>
-              </div>
-              <Zap className="w-4 h-4 ml-1" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {activeQuest && timerOpen && !completionData && (
-          <QuestTimerModal quest={activeQuest} onComplete={handleTimerComplete} onClose={handleTimerClose} />
-        )}
-      </AnimatePresence>
-
       <AnimatePresence>
         {completionData && (
           <QuestCompletionScreen
@@ -419,6 +378,7 @@ export default function Quests() {
             oldLevel={completionData.oldLevel}
             newAchievements={completionData.newAchievements}
             rareBonus={completionData.rareBonus}
+            onFeedback={handleFeedback}
             onContinue={() => { setCompletionData(null); setActiveQuest(null); }}
           />
         )}
@@ -431,8 +391,6 @@ export default function Quests() {
 
 function HeroQuestCard({ quest, tierStyle, currentTier, isActive, onStart, onComplete, onReroll, rerolling, rerollsLeft, isAdaptive = false }) {
   const isCompleted = quest.status === "completed";
-  const hasTimer = quest.has_timer !== false; // default true for old quests
-  const questTypeLabel = quest.quest_type === "opportunity" ? "Bei der nächsten Gelegenheit" : "Im Laufe des Tages";
 
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
@@ -445,19 +403,9 @@ function HeroQuestCard({ quest, tierStyle, currentTier, isActive, onStart, onCom
             <span className={`text-[10px] font-black px-2.5 py-1 rounded-lg ${tierStyle.badge}`}>
               {currentTier?.emoji} {currentTier?.label}
             </span>
-            {!hasTimer && (
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-900/50 text-emerald-300 border border-emerald-700/30">
-                🌿 {questTypeLabel}
-              </span>
-            )}
-            {isActive && hasTimer && (
-              <span className="flex items-center gap-1 text-[10px] font-black text-white bg-violet-500/50 border border-violet-400/50 px-2.5 py-1 rounded-lg">
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />LÄUFT
-              </span>
-            )}
             {isCompleted && <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 px-2.5 py-1 rounded-lg">✓ Erledigt</span>}
           </div>
-          {!isCompleted && hasTimer && rerollsLeft > 0 && (
+          {!isCompleted && rerollsLeft > 0 && (
             <button onClick={onReroll} disabled={rerolling}
               className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground bg-white/8 border border-white/10 px-2 py-1 rounded-lg disabled:opacity-40 hover:border-white/20 transition-all shrink-0">
               {rerolling ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <RefreshCw className="w-2.5 h-2.5" />}
@@ -481,11 +429,9 @@ function HeroQuestCard({ quest, tierStyle, currentTier, isActive, onStart, onCom
         </div>
 
         <div className="flex items-center gap-3 text-xs flex-wrap">
-          {hasTimer && (
-            <span className="flex items-center gap-1 bg-white/8 px-3 py-1.5 rounded-xl text-muted-foreground">
-              ⏱ <span className="font-bold text-foreground">{quest.duration_minutes} Min</span>
-            </span>
-          )}
+          <span className="flex items-center gap-1 bg-white/8 px-3 py-1.5 rounded-xl text-muted-foreground">
+            ⏱ <span className="font-bold text-foreground">{quest.duration_minutes} Min</span>
+          </span>
           <span className="flex items-center gap-1 bg-amber-900/30 border border-amber-700/30 px-3 py-1.5 rounded-xl text-amber-300 font-bold">
             🪙 {quest.coin_reward}
           </span>
@@ -494,18 +440,11 @@ function HeroQuestCard({ quest, tierStyle, currentTier, isActive, onStart, onCom
           </span>
         </div>
 
-        {!isCompleted && hasTimer && (
-          <button onClick={() => onStart(quest)}
+        {!isCompleted && (
+          <button onClick={() => onComplete(quest)}
             className={`w-full py-4 rounded-2xl font-black text-base text-white flex items-center justify-center gap-2.5 shadow-xl active:scale-95 transition-all ${tierStyle.btn}`}>
             <Swords className="w-5 h-5" />
-            {isActive ? "⚡ Fortfahren" : "Starten"}
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        )}
-        {!isCompleted && !hasTimer && (
-          <button onClick={() => onComplete(quest)}
-            className="w-full py-4 rounded-2xl font-black text-base text-white flex items-center justify-center gap-2.5 shadow-xl active:scale-95 transition-all bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/40">
-            ✓ Als erledigt markieren
+            Als erledigt markieren
           </button>
         )}
       </div>
@@ -517,8 +456,6 @@ function HeroQuestCard({ quest, tierStyle, currentTier, isActive, onStart, onCom
 
 function SmallQuestCard({ quest, tierStyle, isActive, onStart, onComplete, isAdaptive = false }) {
   const isCompleted = quest.status === "completed";
-  const hasTimer = quest.has_timer !== false;
-  const questTypeLabel = quest.quest_type === "opportunity" ? "Bei der nächsten Gelegenheit" : "Im Laufe des Tages";
 
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }}
@@ -534,13 +471,7 @@ function SmallQuestCard({ quest, tierStyle, isActive, onStart, onComplete, isAda
             <Sparkles className="w-2.5 h-2.5" /> KI-Quest
           </span>
         )}
-        {!hasTimer && (
-          <span className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-900/50 text-emerald-300 border border-emerald-700/30">
-            🌿 {questTypeLabel}
-          </span>
-        )}
         {isCompleted && <span className="text-[10px] font-bold text-emerald-400 bg-emerald-950/60 px-2.5 py-1 rounded-lg">✓ Erledigt</span>}
-        {isActive && hasTimer && <span className="text-[10px] font-black text-white bg-violet-500/40 border border-violet-400/50 px-2.5 py-1 rounded-lg animate-pulse">● LÄUFT</span>}
       </div>
 
       <div>
@@ -553,22 +484,16 @@ function SmallQuestCard({ quest, tierStyle, isActive, onStart, onComplete, isAda
       </div>
 
       <div className="flex items-center gap-3 text-xs">
-        {hasTimer && <span className="text-muted-foreground">⏱ {quest.duration_minutes} Min</span>}
+        <span className="text-muted-foreground">⏱ {quest.duration_minutes} Min</span>
         <span className="text-amber-300 font-bold">🪙 {quest.coin_reward}</span>
         <span className="text-violet-300 font-bold">⚡ {quest.xp_reward} XP</span>
       </div>
 
-      {!isCompleted && hasTimer && (
-        <button onClick={() => onStart(quest)}
+      {!isCompleted && (
+        <button onClick={() => onComplete(quest)}
           className={`w-full py-3 rounded-xl font-black text-sm text-white active:scale-95 transition-all shadow-lg ${
             isAdaptive ? "bg-violet-600 hover:bg-violet-500 shadow-violet-900/40" : `${tierStyle.btn}`
           }`}>
-          {isActive ? "⚡ Fortfahren" : "🚀 Starten"}
-        </button>
-      )}
-      {!isCompleted && !hasTimer && (
-        <button onClick={() => onComplete(quest)}
-          className="w-full py-3 rounded-xl font-black text-sm text-white active:scale-95 transition-all shadow-lg bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/40">
           ✓ Als erledigt markieren
         </button>
       )}

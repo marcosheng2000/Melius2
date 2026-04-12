@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Zap, Flame, ChevronRight, Star } from "lucide-react";
+import { Zap, Flame, ChevronRight } from "lucide-react";
 import confetti from "canvas-confetti";
 import LevelUpOverlay from "@/components/home/LevelUpOverlay";
 import AchievementToast from "@/components/achievements/AchievementToast";
@@ -35,11 +35,18 @@ const DIFF_COLORS = {
   effortless: "#10b981", everyday: "#38bdf8", hard: "#f97316", unbreakable: "#ef4444",
 };
 
+const FEEDBACK_OPTIONS = [
+  { key: "zu_leicht",     emoji: "😴", label: "Zu leicht" },
+  { key: "genau_richtig", emoji: "💪", label: "Genau richtig" },
+  { key: "zu_schwer",     emoji: "😤", label: "Zu schwer" },
+];
+
 export default function QuestCompletionScreen({
   quest, coinsEarned, xpEarned, streak,
-  newLevel, oldLevel, newAchievements = [], rareBonus, onContinue,
+  newLevel, oldLevel, newAchievements = [], rareBonus, onContinue, onFeedback,
 }) {
   const [phase, setPhase] = useState("glow");
+  const [selectedFeedback, setSelectedFeedback] = useState(null);
   const [showLevelUp, setShowLevelUp] = useState(false);
   const [achievementQueue, setAchievementQueue] = useState([]);
   const [currentAchievement, setCurrentAchievement] = useState(null);
@@ -49,16 +56,11 @@ export default function QuestCompletionScreen({
 
   useEffect(() => {
     Sounds.questComplete();
-
-    // Elaborate confetti burst
     const fire = (pX, pY, angle) => confetti({
-      particleCount: 60,
-      spread: 60,
-      angle,
+      particleCount: 60, spread: 60, angle,
       origin: { x: pX, y: pY },
       colors: [accentColor, "#7c3aed", "#a78bfa", "#fbbf24", "#ffffff"],
-      ticks: 200,
-      gravity: 0.9,
+      ticks: 200, gravity: 0.9,
     });
     fire(0.2, 0.4, 60);
     setTimeout(() => fire(0.8, 0.4, 120), 150);
@@ -119,7 +121,6 @@ export default function QuestCompletionScreen({
                 className="text-5xl"
               >⚔️</motion.div>
             </div>
-            {/* Pulse rings */}
             <motion.div
               initial={{ scale: 0.8, opacity: 0.6 }} animate={{ scale: 1.6, opacity: 0 }}
               transition={{ duration: 1, repeat: 2, delay: 0.2 }}
@@ -166,7 +167,7 @@ export default function QuestCompletionScreen({
           <AnimatePresence>
             {phase === "message" && (
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-                className="text-center mb-10 space-y-2">
+                className="text-center mb-6 space-y-2">
                 <p className="text-xl font-black text-foreground">{message}</p>
                 {streakMilestone && (
                   <motion.p initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 }}
@@ -178,6 +179,33 @@ export default function QuestCompletionScreen({
             )}
           </AnimatePresence>
 
+          {/* Feedback */}
+          <AnimatePresence>
+            {phase === "message" && (
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+                className="w-full mb-6 space-y-3">
+                <p className="text-xs text-muted-foreground text-center font-semibold uppercase tracking-wider">Wie war die Quest?</p>
+                <div className="flex gap-2 justify-center">
+                  {FEEDBACK_OPTIONS.map(fb => (
+                    <button
+                      key={fb.key}
+                      onClick={() => { setSelectedFeedback(fb.key); onFeedback?.(fb.key); }}
+                      className={`flex flex-col items-center gap-1 px-4 py-3 rounded-2xl border transition-all text-xs font-bold ${
+                        selectedFeedback === fb.key
+                          ? "bg-violet-600 border-violet-400 text-white shadow-lg shadow-violet-900/40"
+                          : "bg-card border-white/10 text-muted-foreground hover:border-white/20"
+                      }`}
+                    >
+                      <span className="text-xl">{fb.emoji}</span>
+                      {fb.label}
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Continue button */}
           <motion.button
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.65 }}
