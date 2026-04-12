@@ -49,10 +49,12 @@ Frontend (React + Vite)
 | E-Mail                     | ✅ Abstrahiert     | `services/email.js`         | Env-Variable wechseln    |
 | Dateispeicherung           | ✅ Abstrahiert     | `services/storage.js`       | Env-Variable wechseln    |
 | Backend-Funktionen (Client)| ✅ Abstrahiert     | `services/functions.js`     | `FUNCTIONS_PROVIDER = "custom"` |
-| Datenbank / Entities       | ⚠️ Konfigurierbar | `services/db.js`            | `API_PROVIDER = "custom"` |
-| Auth-Provider              | ⚠️ Konfigurierbar | `services/auth.js`          | `AUTH_PROVIDER = "supabase"` |
+| HTTP-Client (zentral)      | ✅ Fertig          | `api/httpClient.js`         | 0 — getToken() anpassen  |
+| Supabase-Client-Template   | ✅ Fertig          | `api/supabaseClient.js`     | npm install + Env-Vars   |
+| Datenbank / Entities       | ✅ Bereit          | `services/db.js`            | `API_PROVIDER = "custom"` + URL |
+| Auth-Provider              | ✅ Bereit          | `services/auth.js`          | `AUTH_PROVIDER = "supabase"` |
 | Realtime-Subscriptions     | ⚠️ Polling-Fallback | `services/db.js`           | WebSocket/SSE einbauen   |
-| SDK-Client                 | 🔴 Base44-spezifisch | `api/base44Client.js`     | Durch HTTP-Client ersetzen |
+| SDK-Client                 | 🔴 Base44-spezifisch | `api/base44Client.js`     | Durch httpClient ersetzen |
 | App-Parameter              | 🔴 Base44-spezifisch | `lib/app-params.js`       | Durch Env-Vars ersetzen  |
 | Functions-Hosting          | 🔴 Deno/Base44     | `functions/`               | Node.js/Lambda portieren |
 | Automationen / Scheduling  | 🔴 Base44 Dashboard | (kein Code)               | Externe Cron-Jobs nötig  |

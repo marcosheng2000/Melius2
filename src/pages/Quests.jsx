@@ -63,6 +63,7 @@ export default function Quests() {
   const [rerolling, setRerolling] = useState(false);
   const [rerollsToday, setRerollsToday] = useState(0);
   const [completionData, setCompletionData] = useState(null);
+  const [timerOpen, setTimerOpen] = useState(false);
   const [activePrepPlan, setActivePrepPlan] = useState(null);
   const [prepPlanQuests, setPrepPlanQuests] = useState([]);
   const [todayCalendarGoals, setTodayCalendarGoals] = useState([]);

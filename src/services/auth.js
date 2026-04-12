@@ -16,6 +16,7 @@
  */
 
 import { base44 } from "@/api/base44Client";
+import { supabase } from "@/api/supabaseClient";
 import { AUTH_PROVIDER } from "./config";
 
 // ── Supabase Stub ──────────────────────────────────────────────────────────
@@ -33,14 +34,16 @@ const supabaseAuth = {
 
 // ── Firebase Stub ──────────────────────────────────────────────────────────
 // import { auth as firebaseAuth } from "@/api/firebaseClient";  // TODO: anlegen
+const firebaseAuth = null; // Platzhalter — bei Migration durch echten Firebase-Client ersetzen
 const firebaseAuthAdapter = {
   me: async () => {
+    if (!firebaseAuth) throw new Error("Firebase nicht konfiguriert");
     const user = firebaseAuth.currentUser;
     return { id: user.uid, email: user.email, full_name: user.displayName, role: "user" };
   },
-  isAuthenticated: async () => !!firebaseAuth.currentUser,
-  updateMe: async (data) => firebaseAuth.currentUser.updateProfile(data),
-  logout: async (redirectUrl) => { await firebaseAuth.signOut(); if (redirectUrl) window.location.href = redirectUrl; },
+  isAuthenticated: async () => !!(firebaseAuth && firebaseAuth.currentUser),
+  updateMe: async (data) => { if (!firebaseAuth) throw new Error("Firebase nicht konfiguriert"); return firebaseAuth.currentUser.updateProfile(data); },
+  logout: async (redirectUrl) => { if (!firebaseAuth) throw new Error("Firebase nicht konfiguriert"); await firebaseAuth.signOut(); if (redirectUrl) window.location.href = redirectUrl; },
   redirectToLogin: (nextUrl) => { window.location.href = `/login?next=${encodeURIComponent(nextUrl || "")}`; },
 };
 
