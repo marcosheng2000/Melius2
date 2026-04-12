@@ -44,27 +44,27 @@ const OPENAI_MODEL   = "gpt-4o-mini";
  * @returns {object} OpenAI-kompatibler Request-Body
  */
 function buildRequestBody(prompt, response_json_schema) {
+  const messages = [
+    {
+      role: "system",
+      content: "Du bist ein hilfreicher KI-Coach für die Melius Self-Improvement App. Antworte immer auf Deutsch.",
+    },
+    {
+      role: "user",
+      content: response_json_schema
+        ? `${prompt}\n\nAntworte NUR mit einem validen JSON-Objekt gemäß diesem Schema: ${JSON.stringify(response_json_schema)}`
+        : prompt,
+    },
+  ];
+
   const body = {
     model: OPENAI_MODEL,
-    messages: [
-      {
-        role: "system",
-        content: "Du bist ein hilfreicher KI-Coach für die Melius Self-Improvement App. Antworte immer auf Deutsch.",
-      },
-      { role: "user", content: prompt },
-    ],
+    messages,
     temperature: 0.7,
   };
 
   if (response_json_schema) {
-    body.response_format = {
-      type: "json_schema",
-      json_schema: {
-        name: "response",
-        strict: true,
-        schema: response_json_schema,
-      },
-    };
+    body.response_format = { type: "json_object" };
   }
 
   return body;
